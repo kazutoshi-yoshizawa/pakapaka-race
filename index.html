@@ -835,26 +835,39 @@
     return best;
   }
   function cheerOn() { return phase === 'race' && CH.h >= 0 && race.T && raceT < race.T[CH.h] && Math.max(...HORSES.map((_, i) => pos(i))) > race.spurtAt; }
-  function cheerTap() {
+  function cheerTap(px, py) {
     if (!cheerOn()) return false;
-    CH.pop = 1;
+    CH.pop = 1; (CH.rip = CH.rip || []).push({ x: px == null ? 154 : px, y: py == null ? 78 : py, t: clock }); if (CH.rip.length > 8) CH.rip.shift();
     if (clock - CH.last >= 0.18 && CH.n < CH_MAX) { CH.n++; CH.last = clock; race.boost[CH.h] += CH_SEC; try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} }   // 1びょうに 5かいまで かぞえる
     return true;
   }
   function drawCheer(rk) {
-    const FONT = '"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif', h = CH.h, full = CH.n >= CH_MAX, k = 1 + 0.07 * CH.pop;
-    CH.pop = Math.max(0, CH.pop - 0.12);
-    ctx.save(); ctx.translate(137, 77); ctx.scale(k, k); ctx.translate(-137, -77);
-    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.roundRect(12, 17, 250, 130, 22); ctx.fill();
-    ctx.fillStyle = full ? '#e0a800' : '#e0527c'; ctx.beginPath(); ctx.roundRect(12, 12, 250, 130, 22); ctx.fill();
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
-    ctx.font = `bold 30px ${FONT}`; ctx.fillText(full ? '📣 パワー全開！' : '📣 タップで応援！', 137, 40);
-    ctx.fillStyle = HORSES[h].color; ctx.beginPath(); ctx.arc(40, 78, 13, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 15px sans-serif'; ctx.fillText(String(h + 1), 40, 79);
-    ctx.textAlign = 'left'; ctx.font = `bold 17px ${FONT}`; ctx.fillText(`${HORSES[h].name}　いま${rk.indexOf(h) + 1}番手`, 60, 79);
-    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.roundRect(28, 104, 218, 20, 10); ctx.fill();
-    if (CH.n) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(28, 104, Math.max(20, 218 * CH.n / CH_MAX), 20, 10); ctx.fill(); }
+    const FONT = '"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif', h = CH.h, full = CH.n >= CH_MAX;
+    const x = 14, y = 12, w = 280, hh = 132, r = 26, down = 7 * CH.pop, br = 1 + 0.025 * Math.sin(clock * 4.4);   // ゆっくり いきを する（1びょうに 1かい みまん）
+    CH.pop = Math.max(0, CH.pop - 0.14);
+    const face = full ? ['#ffd24a', '#e0a000'] : ['#ff7fa3', '#e0486f'], side = full ? '#9a6b00' : '#9c2747';
+    ctx.save(); ctx.translate(x + w / 2, y + hh / 2); ctx.scale(br, br); ctx.translate(-(x + w / 2), -(y + hh / 2));
+    ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.roundRect(x + 2, y + 14, w, hh, r); ctx.fill();          // かげ
+    ctx.fillStyle = side; ctx.beginPath(); ctx.roundRect(x, y + 9, w, hh, r); ctx.fill();                              // ボタンの あつみ
+    ctx.translate(0, down);                                                                                           // おすと しずむ
+    const gr = ctx.createLinearGradient(0, y, 0, y + hh); gr.addColorStop(0, face[0]); gr.addColorStop(1, face[1]);
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.roundRect(x, y, w, hh, r); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.stroke();                                                        // しろい ふち
+    ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.roundRect(x + 10, y + 8, w - 20, 44, 20); ctx.fill();   // つや
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    ctx.font = `bold 31px ${FONT}`; ctx.lineWidth = 5; ctx.strokeStyle = side;
+    const ttl = full ? '📣 パワー全開！' : '👆 連打で応援！';
+    ctx.strokeText(ttl, x + w / 2, y + 34); ctx.fillStyle = '#fff'; ctx.fillText(ttl, x + w / 2, y + 34);
+    ctx.fillStyle = HORSES[h].color; ctx.beginPath(); ctx.arc(x + 30, y + 74, 14, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 16px sans-serif'; ctx.fillText(String(h + 1), x + 30, y + 75);
+    ctx.textAlign = 'left'; ctx.font = `bold 18px ${FONT}`; ctx.fillText(`${HORSES[h].name}　いま${rk.indexOf(h) + 1}番手`, x + 52, y + 75);
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.roundRect(x + 16, y + 98, w - 32, 20, 10); ctx.fill();     // おうえんゲージ
+    if (CH.n) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(x + 16, y + 98, Math.max(20, (w - 32) * CH.n / CH_MAX), 20, 10); ctx.fill(); }
+    ctx.fillStyle = full ? '#7a5200' : (CH.n > CH_MAX * 0.45 ? '#c2335b' : '#fff'); ctx.font = `bold 13px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(full ? 'MAX' : '応援パワー', x + w / 2, y + 109);
     ctx.restore();
+    // タップした ところに ひろがる わ
+    CH.rip = (CH.rip || []).filter(q => clock - q.t < 0.45);
+    CH.rip.forEach(q => { const k = (clock - q.t) / 0.45; ctx.strokeStyle = `rgba(255,255,255,${0.85 * (1 - k)})`; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(q.x, q.y, 14 + 46 * k, 0, 7); ctx.stroke(); });
   }
   window.__cheer = () => ({ h: CH.h, n: CH.n, on: !!cheerOn(), boost: CH.h >= 0 && race.boost ? +race.boost[CH.h].toFixed(3) : 0 });
   const CARROT_SEC = 0.3;   // にんじん 1ぽんで ちぢむ ゴールタイム（びょう）＝すこし はやくなる
@@ -909,7 +922,7 @@
   cv.addEventListener('pointerdown', e => {
     const rc = cv.getBoundingClientRect(), px = (e.clientX - rc.left) * W / rc.width, py = (e.clientY - rc.top) * H / rc.height;
     if (RL.on && Math.hypot(px - RL.x, py - RL.y) < RL.r + 30) stopRoulette();
-    else cheerTap();   // おうえんは がめんの どこを タップしても よい
+    else cheerTap(px, py);   // おうえんは がめんの どこを タップしても よい
   });
   document.addEventListener('keydown', e => { if (e.code !== 'Space' && e.code !== 'Enter') return; if (RL.on) { e.preventDefault(); stopRoulette(); } else if (cheerOn()) { e.preventDefault(); if (!e.repeat) cheerTap(); } });
   window.__rl = { get: () => ({ on: RL.on, res: RL.res, used: RL.used, spins: RL.spins, T: race.T ? race.T.slice() : null, T0: race.T0 ? race.T0.slice() : null, order: race.order }), aim: green => { RL.ang = (green ? 0.5 : 1.5) * Math.PI / 4; }, stop: stopRoulette };
