@@ -22,7 +22,7 @@
   #cheerBtn.hit { top:5px; box-shadow:0 2px 0 #9c2747, 0 4px 6px rgba(0,0,0,.25); }
   #cheerBtn.full { background:linear-gradient(#ffd24a,#e0a000); box-shadow:0 7px 0 #9a6b00, 0 10px 12px rgba(0,0,0,.25); }
   #cheerBtn .t { display:block; font-size:24px; font-weight:700; text-shadow:0 2px 0 rgba(0,0,0,.25); }
-  #cheerBtn .s { display:block; font-size:15px; font-weight:700; margin-top:2px; }
+  #cheerBtn .n { display:inline-block; width:1.5em; height:1.5em; line-height:1.42em; margin-right:3px; border-radius:50%; border:2px solid #fff; box-sizing:border-box; text-align:center; text-shadow:none; vertical-align:middle; position:relative; top:-2px; box-shadow:0 2px 3px rgba(0,0,0,.3); }
   #cheerBtn .g { display:block; height:14px; margin-top:8px; border-radius:7px; background:rgba(0,0,0,.25); overflow:hidden; }
   #cheerBtn .g i { display:block; height:100%; width:0; background:#fff; border-radius:7px; }
   #stage { overflow:hidden; border-radius:12px; }
@@ -190,7 +190,7 @@
   <div id="stage"><canvas id="cv" width="900" height="560"></canvas></div>
   <div id="actions">
   <button id="rlBtn">🥕 ルーレットを止める！</button>
-  <button id="cheerBtn"><span class="t" id="cheerT">連打で応援！</span><span class="g"><i id="cheerG"></i></span></button>
+  <button id="cheerBtn"><span class="t" id="cheerT"><span class="n" id="cheerN"></span>番 連打で応援！</span><span class="g"><i id="cheerG"></i></span></button>
   </div>
   <div id="mybets" class="card"></div>
   <div id="msg"></div>
@@ -2166,7 +2166,7 @@
       if (on) {
         const full = CH.n >= CH_MAX;
         b.classList.toggle('full', full); b.classList.toggle('hit', CH.pop > 0.5);
-        const t = `${CH.h + 1}番 連打で応援！`; if ($('cheerT').textContent !== t) $('cheerT').textContent = t;
+        const t = String(CH.h + 1); if ($('cheerN').textContent !== t) { $('cheerN').textContent = t; $('cheerN').style.background = HORSES[CH.h].color; }
         $('cheerG').style.width = (100 * CH.n / CH_MAX) + '%';
       }
     }   // スマホでも おしやすい おおきな とめる ボタン
