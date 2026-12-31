@@ -1570,7 +1570,9 @@
       const pts = HORSES.map((_, i) => horsePt(i)), lead = ranking()[0], lp = pos(lead);
       const mx = pts.reduce((s, p) => s + p.x, 0) / N, my = pts.reduce((s, p) => s + p.y, 0) / N;
       tx = mx * 0.45 + pts[lead].x * 0.55; ty = my * 0.45 + pts[lead].y * 0.55;
-      tz = phase === 'race' ? (lp > race.spurtAt ? 2.7 : 2.1) : 2.3;
+      // さいごの ちょくせんは すこし ひいて、うちがわの きょだい スクリーンも いっしょに うつす
+      tz = phase === 'race' ? (lp > race.spurtAt ? 1.9 : 2.1) : 2.3;
+      if (phase === 'race' && lp > race.spurtAt && S3) ty -= 30;
       if (phase === 'race') {
         updateRoulette(dt, lp);
         // よこの うごき：うちへ よる・ふらつく・さいごは そとから ぬく・ぶつかりそうなら よける
