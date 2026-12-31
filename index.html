@@ -819,10 +819,24 @@
       g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
       o.connect(g); g.connect(dest || music); o.start(t); o.stop(t + 0.2);
     }
+    const BN_ROOT = [48, 53, 55, 48], BN_MEL = [[72, 76, 79, 76, 84, 0, 79, 0], [77, 81, 84, 81, 89, 0, 84, 0], [79, 83, 86, 83, 91, 0, 86, 83], [84, 0, 79, 76, 72, 0, 84, 0]];
     function schedule() {
       if (!ac || mode === 'result') return;
       if (nextT < ac.currentTime - 0.3) nextT = ac.currentTime + 0.05;
-      while (nextT < ac.currentTime + 0.14) {
+      while (mode === 'bonus' && nextT < ac.currentTime + 0.14) {   // ボーナスゲームの きょく：あかるく はねる マーチ。のこり 5びょうで はやく なる
+        const sd = 60 / (spurt ? 176 : 152) / 4, bar = Math.floor(step / 16) % 4, s = step % 16, t = nextT, root = BN_ROOT[bar];
+        if (s % 4 === 0) kick(t, 0.7);
+        if (s % 4 === 2) noise(t, 0.05, 6500, 0.2);
+        if (s === 4 || s === 12) noise(t, 0.09, 1800, 0.3);
+        if (s === 15 && bar === 3) noise(t, 0.1, 2500, 0.3);
+        if (s % 4 === 0) tone(root, t, sd * 1.6, 'triangle', 0.45);
+        if (s % 4 === 2) { tone(root + 7, t, sd * 1.2, 'triangle', 0.3); [12, 16, 19].forEach(iv => tone(root + iv, t, sd * 0.8, 'square', 0.04)); }
+        const m = s % 2 === 0 ? BN_MEL[bar][s / 2] : 0;
+        if (m) { tone(m, t, sd * 1.5, 'square', 0.11); tone(m + 12, t, sd * 0.9, 'sine', 0.09); }
+        if (s % 4 === 3) tone(root + 24 + [0, 4, 7, 12][(step >> 2) % 4], t, sd * 0.6, 'sine', 0.07);   // きらきら
+        step++; nextT += sd;
+      }
+      while (mode !== 'bonus' && nextT < ac.currentTime + 0.14) {
         const race = mode === 'race', G = grade, bpm = race ? (spurt ? 186 : 168) + G * 6 : 112 + G * 8, sd = 60 / bpm / 4, tr = (race && spurt ? 2 : 0) + [0, 2, 5][G];   // かくが たかいほど はやく、ちょうも たかく
         const bar = Math.floor(step / 16) % (race ? 8 : 4), s = step % 16, t = nextT;
         const [root, minor] = (race ? CH_RACE : CH_BET)[bar % 4], third = minor ? 3 : 4;
@@ -860,6 +874,7 @@
     const seq = (notes, gap, type, vol, dur) => { if (!ac) return; const t0 = ac.currentTime + 0.02; notes.forEach((m, i) => tone(m, t0 + i * gap, dur, type, vol, sfx)); };
     return {
       init, setMode,
+      hurry() { spurt = true; },
       setSpurt() { spurt = true; crowd(0.2, 1.5); },                 // さいごの ちょくせんで わきあがる
       cheerOff() { crowd(0, 3); },                                  // 2ちゃくが ゴールしたら ゆっくり きえる
       bet(n) { seq(n === 10 ? [84, 91] : n === 0 ? [72, 67] : [84], 0.05, 'square', 0.14, 0.08); },
@@ -2409,11 +2424,12 @@
     const cvb = $('bgCv'), c = cvb.getContext('2d'), BW = 360, BH = 540, HY = 452, PLAY = 20, FONT = '"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif';
     const ORDER = ['carrot', 'chest', 'rainbow'];
     const TYPES = {
-      carrot:  { name: 'にんじん畑', icon: '🥕', rare: 'ふつう', stars: 1, col: '#3f9a4a', gap: 0.5,  cap: 60,  hint: 'にんじんを集めよう！ 金色は5枚' },
-      chest:   { name: '宝箱ロード', icon: '🎁', rare: 'レア',   stars: 2, col: '#b9813e', gap: 0.55, cap: 90,  hint: '宝箱は3枚！ 岩はよけよう' },
-      rainbow: { name: 'にじの大草原', icon: '🌈', rare: '激レア', stars: 3, col: '#7c6ad6', gap: 0.36, cap: 200, hint: '続けて取ると2倍・3倍！' },
+      carrot:  { name: 'にんじん畑', icon: '🥕', rare: 'ふつう', stars: 1, col: '#3f9a4a', gap: 0.44, cap: 60,  hint: '金色は5枚！ どろだんごはよけよう' },
+      chest:   { name: '宝箱ロード', icon: '🎁', rare: 'レア',   stars: 2, col: '#b9813e', gap: 0.48, cap: 90,  hint: '宝箱は3枚！ 岩はよけよう' },
+      rainbow: { name: 'にじの大草原', icon: '🌈', rare: '激レア', stars: 3, col: '#7c6ad6', gap: 0.33, cap: 200, hint: '続けて取ると2倍・3倍！' },
     };
-    const VAL = { carrot: 1, gold: 5, medal: 1, chest: 3, rock: 0, coin: 2, star: 5, big: 30 };
+    const VAL = { carrot: 1, gold: 5, medal: 1, chest: 3, rock: 0, mud: 0, coin: 2, star: 5, big: 30 };
+    const BAD = { rock: 1, mud: 0.6 };   // あたると うごけなく なる びょうすう
     let st = null, raf = 0, last = 0;
     const keys = {};
     const pick = () => { const r = rand(); return r < 0.05 ? 'rainbow' : r < 0.30 ? 'chest' : 'carrot'; };
@@ -2425,21 +2441,22 @@
       last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
     }
     function spawn() {
-      const r = rand(), x = 34 + rand() * (BW - 68), v = 150 + rand() * 70;
-      const kind = st.type === 'carrot' ? (r < 0.08 ? 'gold' : 'carrot') : st.type === 'chest' ? (r < 0.25 ? 'rock' : r < 0.45 ? 'medal' : 'chest') : (r < 0.15 ? 'star' : 'coin');
+      const r = rand(), x = 34 + rand() * (BW - 68), v = (150 + rand() * 70) * (1 + 0.4 * Math.min(1, st.t / PLAY));   // だんだん はやく なる
+      const kind = st.type === 'carrot' ? (r < 0.12 ? 'mud' : r < 0.2 ? 'gold' : 'carrot') : st.type === 'chest' ? (r < 0.30 ? 'rock' : r < 0.48 ? 'medal' : 'chest') : (r < 0.15 ? 'star' : 'coin');
       st.items.push({ x, y: -24, v: st.type === 'rainbow' ? v + 30 : v, kind });
     }
     function catchIt(it) {
-      if (it.kind === 'rock') { st.stun = 1; st.combo = 0; Snd.bet(0); st.pops.push({ x: st.hx, y: HY - 70, t: 0, txt: 'いたっ！', col: '#fff' }); return; }
+      if (BAD[it.kind]) { st.stun = BAD[it.kind]; st.combo = 0; Snd.bet(0); st.pops.push({ x: st.hx, y: HY - 52, t: 0, txt: 'いたっ！', col: '#fff' }); return; }
       st.combo++;
       const m = st.type === 'rainbow' ? (st.combo >= 12 ? 3 : st.combo >= 5 ? 2 : 1) : 1, n = VAL[it.kind] * m;
       st.got = Math.min(st.T.cap, st.got + n); Snd.bet(n >= 5 ? 10 : 1);
-      st.pops.push({ x: it.x, y: HY - 60, t: 0, txt: `+${n}`, col: n >= 5 ? '#ffd54a' : '#fff' });
+      st.pops.push({ x: it.x, y: HY - 48, t: 0, txt: `+${n}`, col: n >= 5 ? '#ffd54a' : '#fff' });
     }
     function update(dt) {
       st.t += dt;
-      if (st.ph === 'draw') { if (st.t > 3.6) { st.ph = 'ready'; st.t = 0; } return; }
+      if (st.ph === 'draw') { if (st.t > 3.6) { st.ph = 'ready'; st.t = 0; Snd.setMode('bonus'); } return; }
       if (st.ph === 'ready') { if (st.t > 1.4) { st.ph = 'play'; st.t = 0; } }
+      if (st.ph === 'play' && !st.hurry && st.t > PLAY - 5) { st.hurry = true; Snd.hurry(); }
       if (st.ph === 'end') { st.shown = Math.min(st.got, st.shown + Math.max(1, st.got) * dt / 1.2); return; }
       // うまを うごかす（ゆびの ばしょへ／やじるしキー）
       st.stun = Math.max(0, st.stun - dt);
@@ -2454,14 +2471,14 @@
       if (st.type === 'rainbow' && !st.big && st.t > PLAY - 4) { st.big = true; st.items.push({ x: BW / 2, y: -50, v: 140, kind: 'big' }); }
       for (let k = st.items.length - 1; k >= 0; k--) {
         const it = st.items[k]; it.y += it.v * dt;
-        const reach = it.kind === 'big' ? 70 : 42;
-        if (!st.stun && it.y > HY - 62 && it.y < HY + 14 && Math.abs(it.x - st.hx) < reach) { catchIt(it); st.items.splice(k, 1); continue; }
-        if (it.y > BH + 30) { if (it.kind !== 'rock') st.combo = 0; st.items.splice(k, 1); }
+        const reach = it.kind === 'big' ? 56 : 28;
+        if (!st.stun && it.y > HY - 46 && it.y < HY + 12 && Math.abs(it.x - st.hx) < reach) { catchIt(it); st.items.splice(k, 1); continue; }
+        if (it.y > BH + 30) { if (!BAD[it.kind]) st.combo = 0; st.items.splice(k, 1); }
       }
       for (let k = st.pops.length - 1; k >= 0; k--) { st.pops[k].t += dt; if (st.pops[k].t > 0.8) st.pops.splice(k, 1); }
       if (st.t >= PLAY) {
         st.ph = 'end'; st.t = 0; st.items = []; st.pops = [];
-        medals += st.got; save(); renderAll(); Snd.prize();
+        medals += st.got; save(); renderAll(); Snd.setMode('result'); Snd.prize();
         say(`ボーナス ${st.got}枚ゲット！`, `ボーナス、${st.got}枚、ゲット！`);
         $('bgNext').style.display = 'inline-block';
       }
@@ -2470,6 +2487,7 @@
       c.textAlign = 'center'; c.textBaseline = 'middle';
       const glow = (r, col) => { const g = c.createRadialGradient(it.x, it.y, 2, it.x, it.y, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(255,220,90,0)'); c.fillStyle = g; c.beginPath(); c.arc(it.x, it.y, r, 0, 7); c.fill(); };
       if (it.kind === 'coin' || it.kind === 'medal') { c.fillStyle = '#e0a800'; c.beginPath(); c.arc(it.x, it.y, 13, 0, 7); c.fill(); c.fillStyle = '#ffd54a'; c.beginPath(); c.arc(it.x, it.y - 1, 10.5, 0, 7); c.fill(); c.fillStyle = '#b98400'; c.font = `bold 13px ${FONT}`; c.fillText('M', it.x, it.y); }
+      else if (it.kind === 'mud') { c.fillStyle = '#5b3a1e'; c.beginPath(); c.arc(it.x, it.y, 16, 0, 7); c.fill(); c.fillStyle = '#7a5230'; c.beginPath(); c.arc(it.x - 5, it.y - 5, 6, 0, 7); c.fill(); c.fillStyle = '#3f2812'; c.beginPath(); c.arc(it.x + 5, it.y + 5, 3, 0, 7); c.arc(it.x - 4, it.y + 6, 2, 0, 7); c.fill(); }
       else if (it.kind === 'rock') { c.fillStyle = '#6f7480'; c.beginPath(); c.ellipse(it.x, it.y, 19, 15, 0, 0, 7); c.fill(); c.fillStyle = '#8f95a3'; c.beginPath(); c.ellipse(it.x - 5, it.y - 5, 9, 6, 0, 0, 7); c.fill(); }
       else if (it.kind === 'gold') { glow(30, 'rgba(255,225,110,.95)'); c.font = '32px sans-serif'; c.fillText('🥕', it.x, it.y); }
       else if (it.kind === 'big') { glow(64, 'rgba(255,225,110,.9)'); c.font = '62px sans-serif'; c.fillText('🎁', it.x, it.y); }
@@ -2488,10 +2506,10 @@
       if (st.ph === 'draw') return drawLottery();
       st.items.forEach(item);
       // うま
-      c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(st.hx, HY + 26, 40, 9, 0, 0, 7); c.fill();
+      c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(st.hx, HY + 19, 29, 7, 0, 0, 7); c.fill();
       c.save(); c.translate(st.hx, HY); c.scale(st.dir, 1); if (st.stun) c.rotate(Math.sin(now * 9) * 0.12);
-      if (H3) { H3.render(st.horse, -0.25, now, 0, st.ph === 'play' ? 'run' : false); c.drawImage(H3.cv, -84, -108, 168, 168); }
-      else { c.font = '64px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.scale(-1, 1); c.fillText('🐎', 0, -20); }
+      if (H3) { H3.render(st.horse, -0.25, now, 0, st.ph === 'play' ? 'run' : false); c.drawImage(H3.cv, -60, -77, 120, 120); }
+      else { c.font = '46px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.scale(-1, 1); c.fillText('🐎', 0, -14); }
       c.restore();
       st.pops.forEach(q => { c.globalAlpha = 1 - q.t / 0.8; c.fillStyle = q.col; c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 4; c.font = `bold 24px ${FONT}`; c.textAlign = 'center'; c.strokeText(q.txt, q.x, q.y - q.t * 46); c.fillText(q.txt, q.x, q.y - q.t * 46); c.globalAlpha = 1; });
       // うえの ひょうじ（なまえ・のこりじかん・まいすう）
