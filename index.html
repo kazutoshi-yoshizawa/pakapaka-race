@@ -152,7 +152,7 @@
       <ul id="records"></ul>
       <h2 style="margin-top:12px">さいきんの けっか</h2>
       <ul id="hist"></ul>
-      <div class="note">ほしが 5こ たまると「たからばこチャンス」！<br>2れんたんの 50ばい いじょうを あてると ジャックポット！<br>5レースに 1かいは グランプリ（はいとう 1.2ばい）。<br>メダルは あそびようで、おかねには なりません。</div>
+      <div class="note">ほしが 5こ たまると「たからばこチャンス」！<br>2れんたんの 30ばい いじょうか、うまれんの 20ばい いじょうを あてると ジャックポット！<br>5レースに 1かいは グランプリ（はいとう 1.2ばい）。<br>メダルは あそびようで、おかねには なりません。</div>
     </div>
   </div>
 </div>
@@ -257,6 +257,7 @@
 
   let phase = 'bet', chip = 1, race = null, timeLeft = BET_SECONDS, raceT = 0, lastTs = 0;
   let single, exacta, placeB, quin, wide, ff = false;
+  const JP_EXACTA = 30, JP_QUIN = 20;   // ジャックポットに なる ばいりつ（2れんたん・うまれん）
   // ---- やりこみ：れんしょう・コースレコード・よそうランク・ミッション ----
   let streak = {}, records = {}, xp = 0, missions = [], lastBet = null, bond = {}, seen = {}, noLimit = false;
   const hearts = [];   // なでた ときに うかぶ ハート
@@ -431,7 +432,7 @@
         if (i === j) continue;
         const o = race.oddsE[i][j], b = document.createElement('button');
         b.className = 'cell' + tier(o) + (exacta[i][j] ? ' has' : ''); b.disabled = dis;
-        b.innerHTML = `${fmtOdds(o)}<span class="bet">${exacta[i][j] ? exacta[i][j] + 'まい' : '　'}</span>`;
+        b.innerHTML = `${o >= JP_EXACTA ? '🏆' : ''}${fmtOdds(o)}<span class="bet">${exacta[i][j] ? exacta[i][j] + 'まい' : '　'}</span>`;
         b.setAttribute('aria-label', `${i + 1}ばんが1ちゃく、${j + 1}ばんが2ちゃく`);
         b.onclick = () => place(() => exacta[i][j], v => { exacta[i][j] = v; });
         td.appendChild(b);
@@ -446,7 +447,7 @@
       [['うまれん', race.oddsQ, quin], ['ワイド', race.oddsW, wide]].forEach(([label, odds, arr]) => {
         const b = document.createElement('button');
         b.className = 'cell' + tier(odds[i][j]) + (arr[i][j] ? ' has' : ''); b.disabled = dis;
-        b.innerHTML = `${label} ${fmtOdds(odds[i][j])}<span class="bet">${arr[i][j] ? arr[i][j] + 'まい' : '　'}</span>`;
+        b.innerHTML = `${arr === quin && odds[i][j] >= JP_QUIN ? '🏆' : ''}${label} ${fmtOdds(odds[i][j])}<span class="bet">${arr[i][j] ? arr[i][j] + 'まい' : '　'}</span>`;
         b.setAttribute('aria-label', `${label} ${i + 1}ばんと ${j + 1}ばん`);
         b.onclick = () => place(() => arr[i][j], v => { arr[i][j] = v; });
         btns.appendChild(b);
@@ -536,10 +537,11 @@
     let pairWin = Math.floor(quin[pk(a, b)[0]][pk(a, b)[1]] * race.oddsQ[pk(a, b)[0]][pk(a, b)[1]]);
     [[a, b], [a, c3], [b, c3]].forEach(([m, n]) => { const [lo, hi] = pk(m, n); pairWin += Math.floor(wide[lo][hi] * race.oddsW[lo][hi]); });
     win += pairWin;
-    // ジャックポット：かけた ぶんの 1わりが たまる。2れんたんの 50ばい いじょうを あてると ぜんぶ もらえる
+    // ジャックポット：かけた ぶんの 1わりが たまる。2れんたんの 30ばい いじょうか、うまれんの 20ばい いじょうを あてると ぜんぶ もらえる
     pot += 3 + Math.floor(bet * 0.1);
     let jp = 0;
-    if (exacta[a][b] && race.oddsE[a][b] >= 50) { jp = pot; pot = 200; }
+    const qk = pk(a, b);
+    if ((exacta[a][b] && race.oddsE[a][b] >= JP_EXACTA) || (quin[qk[0]][qk[1]] && race.oddsQ[qk[0]][qk[1]] >= JP_QUIN)) { jp = pot; pot = 200; }
     win += jp; race.jp = jp;
     medals += win; race.win = win;
     HORSES.forEach((h, i) => { const st = stats[h.name] || (stats[h.name] = { r: 0, w: 0 }); st.r++; if (i === a) st.w++; });
