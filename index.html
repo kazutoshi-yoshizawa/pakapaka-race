@@ -497,9 +497,10 @@
   function startRace() {
     intro = null;
     if (phase !== 'bet') return;
-    if (race.gp && S3 && !gateDone) {
-      phase = 'gate'; gateT = 0; Snd.setMode('result'); Snd.fanfareGP();
-      setMsg('👑 グランプリ！ ファンファーレが鳴りひびき、各馬がゲートに入ります。'); say('グランプリ！ 各馬、ゲートイン！', 'さあグランプリです！ 各馬、ゲートに入ります！');
+    if (race.grade >= 1 && S3 && !gateDone) {   // グランプリと じゅうしょう
+      phase = 'gate'; gateT = 0; Snd.setMode('result'); Snd.fanfareGP(race.grade);
+      if (race.gp) { setMsg('👑 グランプリ！ ファンファーレが鳴りひびき、各馬がゲートに入ります。'); say('グランプリ！ 各馬、ゲートイン！', 'さあグランプリです！ 各馬、ゲートに入ります！'); }
+      else { setMsg('🏅 重賞レース！ ファンファーレが鳴り、各馬がゲートに入ります。'); say('重賞レース！ 各馬、ゲートイン！', '重賞レースです！ 各馬、ゲートに入ります！'); }
       renderAll(); return;
     }
     gateDone = false;
@@ -742,8 +743,15 @@
       },
       bonus() { seq([79, 84, 88, 91, 96], 0.07, 'triangle', 0.18, 0.25); },
       setGrade(g) { grade = g; },
-      fanfareGP() {   // グランプリの スタートまえの ファンファーレ（このゲームの ために つくった ふし）。きんかん＋ティンパニ
+      fanfareGP(g) {   // グランプリの スタートまえの ファンファーレ（このゲームの ために つくった ふし）。きんかん＋ティンパニ
         if (!ac) return; const t0 = ac.currentTime + 0.25, b = 0.2;
+        if (g === 1) {   // じゅうしょう：みじかめで かるい ふし（やく 4びょう）
+          const bb = 0.32;
+          [[72, 0, 0.5], [72, 0.5, 0.5], [76, 1, 1], [79, 2, 1], [76, 3, 1], [79, 4, 1], [84, 5, 1.5], [83, 7, 0.5], [84, 7.5, 0.5], [86, 8, 1], [88, 9, 4]].forEach(([m, at, d]) => { tone(m, t0 + at * bb, d * bb * 0.95, 'sawtooth', 0.1, sfx); tone(m - 12, t0 + at * bb, d * bb * 0.95, 'triangle', 0.08, sfx); });
+          [0, 2, 4, 5, 8, 9].forEach(q => kick(t0 + q * bb, 0.55, sfx));
+          for (let q = 0; q < 8; q++) noise(t0 + (8.2 + q * 0.1) * bb, 0.05, 2500, 0.15, sfx);
+          return;
+        }
         const brass = (m, at, d, v) => { tone(m, at, d, 'sawtooth', v, sfx); tone(m - 12, at, d, 'square', v * 0.45, sfx); tone(m + 7, at, d, 'triangle', v * 0.35, sfx); };
         const line = [[67, 0, 1], [67, 1, 0.5], [67, 1.5, 0.5], [72, 2, 2], [67, 4, 1], [72, 5, 1], [76, 6, 2.5], [74, 9, 0.5], [76, 9.5, 0.5], [77, 10, 1], [76, 11, 1], [74, 12, 1], [79, 13, 3], [79, 17, 0.5], [79, 17.5, 0.5], [81, 18, 1], [83, 19, 1], [84, 20, 5]];
         line.forEach(([m, at, d]) => brass(m, t0 + at * b, d * b * 0.95, 0.12));
@@ -1833,7 +1841,8 @@
       ctx.save(); ctx.globalAlpha = Math.min(k, out);
       ctx.fillStyle = 'rgba(20,16,8,.72)'; ctx.fillRect(0, 0, W, 64);
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `bold 30px ${F}`; ctx.lineJoin = 'round';
-      ctx.lineWidth = 6; ctx.strokeStyle = '#7a4a00'; ctx.strokeText('👑 グランプリ 👑', W / 2, 33); ctx.fillStyle = '#ffe27a'; ctx.fillText('👑 グランプリ 👑', W / 2, 33);
+      const ttl = race.gp ? '👑 グランプリ 👑' : '🏅 重賞レース 🏅';
+      ctx.lineWidth = 6; ctx.strokeStyle = race.gp ? '#7a4a00' : '#3d4a5c'; ctx.strokeText(ttl, W / 2, 33); ctx.fillStyle = race.gp ? '#ffe27a' : '#e8eef7'; ctx.fillText(ttl, W / 2, 33);
       const inN = HORSES.filter((_, i) => gateOff(i) < 0.5).length;
       ctx.font = `bold 20px ${F}`; ctx.fillStyle = 'rgba(20,16,8,.72)'; ctx.beginPath(); ctx.roundRect(W / 2 - 150, H - 62, 300, 40, 20); ctx.fill();
       ctx.fillStyle = '#fff'; ctx.fillText(inN < N ? `ゲートイン… ${inN} / ${N} 頭` : '全頭そろいました！ まもなくスタート', W / 2, H - 41);
