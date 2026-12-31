@@ -93,7 +93,17 @@
   #bonus .box { background:var(--card); border-radius:16px; padding:20px; text-align:center; max-width:420px; width:100%; }
   #bonus .gifts { display:flex; gap:12px; justify-content:center; margin:16px 0; }
   #bonus .gift { font-size:44px; background:#fff; border:2px solid var(--line); border-radius:12px; width:96px; height:96px; }
-  #bonus .gift span { display:block; font-size:16px; font-weight:700; }
+  #bonus .gift span { display:block; font-size:11px; font-weight:700; line-height:1.2; }
+  #bonus .gift { width:104px; height:112px; color:#3a2f1c; }
+  #bonus .gift:disabled { opacity:1; color:#3a2f1c; -webkit-text-fill-color:#3a2f1c; }
+  #bonus .gift.picked { border:4px solid #e0a800; background:#fff6d8; box-shadow:0 0 0 3px #ffe9a0; }
+  #bonus .gift.other { background:#f4f1ea; }
+  #bonus .gift span { color:#3a2f1c; }
+  #bonusText .got { display:block; font-size:20px; font-weight:700; }
+  #bonusText .eff { display:block; margin-top:8px; padding:10px 12px; background:#fff6d8; border:2px solid #e8c95a; border-radius:12px; font-size:16px; line-height:1.5; text-align:left; }
+  #itemsPill { cursor:pointer; }
+  #itemsInfo { display:none; margin:8px 0; padding:10px 14px; background:#fff6d8; border:2px solid #e8c95a; border-radius:12px; font-size:15px; line-height:1.6; }
+  #itemsInfo div { margin:2px 0; }
   #bonusClose { background:var(--accent); color:#fff; border:none; border-radius:10px; padding:10px 20px; font-weight:700; display:none; }
 </style>
 </head>
@@ -103,12 +113,14 @@
     <h1>🐴 ぱかぱかメダルレース</h1>
     <div class="pill">メダル <b id="medals">0</b> 枚</div>
     <div class="pill">星 <span id="stars"></span></div>
+    <div class="pill" id="itemsPill" style="display:none">🎒 <span id="items"></span></div>
     <div class="pill">🏆 ジャックポット <b id="pot">0</b> <span id="jpStreak" style="font-size:13px"></span></div>
     <button class="tgl on" id="sndBtn">🔊 音</button>
     <button class="tgl on" id="voiceBtn">🎤 実況</button>
     <button class="tgl" id="calmBtn">🌸 落ち着いた色</button>
     <button class="tgl" id="slowBtn">☕ ゆったり</button>
   </header>
+  <div id="itemsInfo"></div>
 
   <canvas id="cv" width="900" height="560"></canvas>
   <div id="turnHint">📱 スマホを横向きにすると、レースが大きく見えるよ</div>
@@ -152,7 +164,7 @@
       <ul id="records"></ul>
       <h2 style="margin-top:12px">最近の結果</h2>
       <ul id="hist"></ul>
-      <div class="note">星が5個たまると「宝箱チャンス」！<br>2連単・馬連・ワイドのどれかを3レース続けて当てるとジャックポット！（単勝・複勝は数えないよ）<br>5レースに1回はグランプリ（配当1.2倍）。<br>メダルは遊び用で、お金にはなりません。</div>
+      <div class="note">星が5個たまると「宝箱チャンス」！ 箱からは、次のレースで使えるアイテム（🥕🎫👑🛡️🍀）が出るよ。<br>2連単・馬連・ワイドのどれかを3レース続けて当てるとジャックポット！（単勝・複勝は数えないよ）<br>5レースに1回はグランプリ（配当1.2倍）。<br>メダルは遊び用で、お金にはなりません。</div>
     </div>
   </div>
 </div>
@@ -257,6 +269,15 @@
 
   let phase = 'bet', chip = 1, race = null, timeLeft = BET_SECONDS, raceT = 0, lastTs = 0;
   let single, exacta, placeB, quin, wide, ff = false;
+  // たからばこの アイテム（もっていると、つぎに つかえる ときに じどうで つかう）
+  const ITEMS = {
+    carrot: { icon: '🥕', name: 'にんじん券', desc: '次に賭けたレースで、にんじんルーレットが1回ふえるよ。' },
+    boost:  { icon: '🎫', name: '倍率アップ券',   desc: '次に当たったとき、もらえるメダルが1.5倍になるよ。' },
+    crown:  { icon: '👑', name: '金のかんむり', desc: 'めったに出ない大当たり！ 次に当たったとき、もらえるメダルが2倍になるよ。' },
+    guard:  { icon: '🛡️', name: 'おまもり',       desc: '次に全部はずれたとき、賭けたメダルの半分がもどるよ。' },
+    clover: { icon: '🍀', name: 'クローバー', desc: 'ジャックポットの連続（●）が1つ進んだよ。' },
+  };
+  let inv = {};
   const JP_STREAK = 3;   // なんレース つづけて あてると ジャックポットか
   let hitStreak = 0;
   // ---- やりこみ：れんしょう・コースレコード・よそうランク・ミッション ----
@@ -276,8 +297,8 @@
     { id: 'pair',  text: '馬連かワイドを当てる',     reward: 15, test: c => c.pairHit },
   ];
   const RANKS = [[0, '見習い'], [3, 'かけだし予想屋'], [8, 'なかなかの予想屋'], [15, '目きき'], [30, '予想の達人'], [60, '伝説の予想屋']];
-  try { const e = JSON.parse(localStorage.getItem('pakapaka_more') || '{}'); streak = e.streak || {}; records = e.records || {}; xp = e.xp || 0; hitStreak = e.hitStreak || 0; bond = e.bond || {}; seen = e.seen || {}; missions = (e.missions || []).filter(id => MISSIONS.some(m => m.id === id)); } catch (e) {}
-  const saveMore = () => { try { localStorage.setItem('pakapaka_more', JSON.stringify({ streak, records, xp, missions, bond, seen, hitStreak })); } catch (e) {} };
+  try { const e = JSON.parse(localStorage.getItem('pakapaka_more') || '{}'); streak = e.streak || {}; records = e.records || {}; xp = e.xp || 0; hitStreak = e.hitStreak || 0; inv = e.inv || {}; bond = e.bond || {}; seen = e.seen || {}; missions = (e.missions || []).filter(id => MISSIONS.some(m => m.id === id)); } catch (e) {}
+  const saveMore = () => { try { localStorage.setItem('pakapaka_more', JSON.stringify({ streak, records, xp, missions, bond, seen, hitStreak, inv })); } catch (e) {} };
   function fillMissions() { while (missions.length < 3) { const rest = MISSIONS.filter(m => !missions.includes(m.id)); missions.push(rest[Math.floor(Math.random() * rest.length)].id); } }
   fillMissions();
   const fmtTime = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
@@ -402,6 +423,7 @@
     $('go').disabled = dis;
     document.querySelectorAll('.chip').forEach(b => { b.disabled = dis; b.classList.toggle('on', Number(b.dataset.chip) === chip); });
 
+    { const have = Object.keys(ITEMS).filter(k => inv[k] > 0); $('itemsPill').style.display = have.length ? '' : 'none'; $('items').textContent = have.map(k => ITEMS[k].icon + (inv[k] > 1 ? '×' + inv[k] : '')).join(' '); $('itemsInfo').innerHTML = '<b>🎒 持っているアイテム</b>（使えるときに自動で使うよ）' + have.map(k => `<div>${ITEMS[k].icon} <b>${ITEMS[k].name}</b>${inv[k] > 1 ? ' ×' + inv[k] : ''}：${ITEMS[k].desc}</div>`).join(''); if (!have.length) $('itemsInfo').style.display = 'none'; }
     $('pot').textContent = pot; $('jpStreak').textContent = '●'.repeat(hitStreak) + '○'.repeat(JP_STREAK - hitStreak); renderMore();
     const sg = $('single'); sg.textContent = '';
     HORSES.forEach((h, i) => {
@@ -507,7 +529,8 @@
     phase = 'race'; raceT = 0; cool = 0; photoT = 0;
     if (totalBet()) lastBet = { s: single.slice(), p: placeB.slice(), e: exacta.map(r => r.slice()), q: quin.map(r => r.slice()), w: wide.map(r => r.slice()) };
     const w = race.p.slice();
-    RL.spins = Math.min(RL_MAX, Math.floor(totalBet() / RL_PER));   // 30枚 かけるごとに ルーレット 1かい
+    const ticket = inv.carrot > 0 && totalBet() > 0 ? 1 : 0; if (ticket) { inv.carrot--; saveMore(); }   // にんじんチケット
+    RL.spins = Math.min(RL_MAX, Math.floor(totalBet() / RL_PER) + ticket);   // 30枚 かけるごとに ルーレット 1かい
     let text = RL.spins ? `ゲートが開いた！ にんじんルーレットが${RL.spins}回出るよ。緑で止めてね！` : `ゲートが開いた！ がんばれ〜！（${RL_PER}枚以上かけると、にんじんルーレットができるよ）`;
     // ちゃくじゅんを きめる（つよい うまほど まえに きやすい）
     const left = HORSES.map((_, i) => i), order = [];
@@ -550,6 +573,8 @@
     let pairWin = Math.floor(quin[pk(a, b)[0]][pk(a, b)[1]] * race.oddsQ[pk(a, b)[0]][pk(a, b)[1]]);
     [[a, b], [a, c3], [b, c3]].forEach(([m, n]) => { const [lo, hi] = pk(m, n); pairWin += Math.floor(wide[lo][hi] * race.oddsW[lo][hi]); });
     win += pairWin;
+    let itemNote = '';
+    if (bet && win > 0 && (inv.crown > 0 || inv.boost > 0)) { const k = inv.crown > 0 ? 'crown' : 'boost', mul = k === 'crown' ? 2 : 1.5; win = Math.floor(win * mul); inv[k]--; itemNote += ` ${ITEMS[k].icon}${ITEMS[k].name}で${mul}倍！`; }
     // ジャックポット：かけた ぶんの 1わりが たまる。2れんたん・うまれん・ワイドの どれかを 3レース つづけて あてると ぜんぶ もらえる（たんしょう・ふくしょうは かぞえない）
     pot += 3 + Math.floor(bet * 0.1);
     let jp = 0;
@@ -559,6 +584,7 @@
     if (hitStreak >= JP_STREAK) { jp = pot; pot = 200; hitStreak = 0; }
     win += jp; race.jp = jp;
     medals += win; race.win = win; race.bet = bet;
+    if (bet && win === 0 && inv.guard > 0) { const back = Math.ceil(bet / 2); medals += back; inv.guard--; itemNote += ` 🛡️おまもりで${back}枚もどったよ！`; }
     HORSES.forEach((h, i) => { const st = stats[h.name] || (stats[h.name] = { r: 0, w: 0 }); st.r++; if (i === a) st.w++; });
     history.unshift({ label: `${raceNo}R ${race.weather.icon}${race.surface === 'dirt' ? 'ダ' : '芝'}${race.dist} ${a + 1}→${b + 1}（${fmtOdds(race.oddsE[a][b])}倍）`, win });
     if (history.length > 5) history.length = 5;
@@ -571,6 +597,7 @@
     else if (jp) text += `🏆 ジャックポット！ 合わせて${win}枚ゲット！`;
     else if (win) text += `🪙 当たり！ ${win}枚ゲット！` + (comboHit ? `（${hitStreak}レース連続。あと${JP_STREAK - hitStreak}回でジャックポット！）` : '');
     else text += '残念、はずれ。次は当たるかも！';
+    text += itemNote;
     // タイムと ちゃくさ、コースレコード
     const tsec = race.T[a] * 3.8, len = (race.T[b] - race.T[a]) * 6;   // ちゃくさ（ばしん）
     const margin = len < 0.12 ? 'ハナ' : len < 0.3 ? 'アタマ' : len < 0.6 ? 'クビ' : len < 0.9 ? '半馬身' : len > 10 ? '大差' : `${Math.round(len)}馬身`;
@@ -599,8 +626,9 @@
 
   function openBonus() {
     stars = 0; save();
-    const prizes = [10, 20, 50].sort(() => rand() - 0.5);
-    if (rand() < 0.5) prizes[prizes.indexOf(50)] = 30;
+    // はこの なかみは メダルではなく、つぎの レースで つかえる アイテム
+    const pool = ['carrot', 'carrot', 'boost', 'boost', 'guard', 'guard', 'clover', 'clover', 'crown'].sort(() => rand() - 0.5);
+    const prizes = [...new Set(pool)].slice(0, 3);
     const g = $('gifts'); g.textContent = '';
     $('bonusText').textContent = '好きな箱を1つ選んでね';
     $('bonusClose').style.display = 'none';
@@ -608,9 +636,10 @@
       const b = document.createElement('button'); b.className = 'gift'; b.textContent = '🎁';
       b.setAttribute('aria-label', `箱 ${i + 1}`);
       b.onclick = () => {
-        g.querySelectorAll('button').forEach((x, k) => { x.disabled = true; x.innerHTML = `${k === i ? '✨' : '・'}<span>${prizes[k]}枚</span>`; });
-        medals += p; save(); Snd.prize();
-        $('bonusText').textContent = `${p}枚ゲット！ おめでとう！`;
+        g.querySelectorAll('button').forEach((x, k) => { x.disabled = true; x.classList.add(k === i ? 'picked' : 'other'); x.innerHTML = `${ITEMS[prizes[k]].icon}<span>${ITEMS[prizes[k]].name}</span>`; });
+        if (p === 'clover') hitStreak = Math.min(JP_STREAK - 1, hitStreak + 1); else inv[p] = (inv[p] || 0) + 1;
+        save(); saveMore(); Snd.prize();
+        $('bonusText').innerHTML = `<span class="got">${ITEMS[p].icon} ${ITEMS[p].name} をゲット！</span><span class="eff"><b>効果</b>　${ITEMS[p].desc}</span>`;
         $('bonusClose').style.display = 'inline-block';
         renderAll();
       };
@@ -920,6 +949,7 @@
 
   let photoT = 0, photoHit = 0; const PHOTO_SEC = 6, PHOTO_GAP = 0.05;   // PHOTO_GAP＝ハナ差・アタマ差（0.3ばしん みまん）の ときだけ しゃしんはんてい   // しゃしんはんていの えんしゅつの じかん
   window.__goal = () => ({ shown: goalShown(), dist: race.dist, lead: race.T ? +Math.max(...HORSES.map((_, i) => pos(i))).toFixed(3) : 0 });
+  $('itemsPill').onclick = () => { const e = $('itemsInfo'); e.style.display = e.style.display === 'block' ? 'none' : 'block'; };
   window.__forcePhoto = v => { window.__fp = v !== false; }; window.__ph = () => photoT;
   // 1しゅうより ながい レースでは、ゴールラインは さいごの 1しゅうに はいってから だす（1しゅうめに ゴールと まちがえない ため）
   function goalShown() {
