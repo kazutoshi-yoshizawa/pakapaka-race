@@ -919,7 +919,14 @@
   }
 
   let photoT = 0, photoHit = 0; const PHOTO_SEC = 6, PHOTO_GAP = 0.05;   // PHOTO_GAP＝ハナ差・アタマ差（0.3ばしん みまん）の ときだけ しゃしんはんてい   // しゃしんはんていの えんしゅつの じかん
+  window.__goal = () => ({ shown: goalShown(), dist: race.dist, lead: race.T ? +Math.max(...HORSES.map((_, i) => pos(i))).toFixed(3) : 0 });
   window.__forcePhoto = v => { window.__fp = v !== false; }; window.__ph = () => photoT;
+  // 1しゅうより ながい レースでは、ゴールラインは さいごの 1しゅうに はいってから だす（1しゅうめに ゴールと まちがえない ため）
+  function goalShown() {
+    if (!race || race.Lw <= PERIM + 30 || phase === 'result') return true;
+    if (phase !== 'race' || !race.T) return false;
+    return HORSES.every((_, i) => (1 - pos(i)) * race.Lw < PERIM - 30);   // ぜんいんが ゴールの ばしょを とおりすぎた あと
+  }
   let cool = 0;   // けっかが でた あとも すすむ じかん（うまが あるきつづける ため）
   function pos(i) {
     if (phase === 'bet' || !race.T) return 0;
@@ -1040,10 +1047,12 @@
     ctx.lineWidth = 3; ctx.strokeStyle = th.rail;
     stadium(R_OUT); ctx.stroke(); stadium(R_IN); ctx.stroke();
     // ゴール
+    if (goalShown()) {
     for (let r = 0; r < (R_OUT - R_IN) / 5; r++) for (let c = 0; c < 2; c++) { ctx.fillStyle = (r + c) % 2 ? '#222' : '#fff'; ctx.fillRect(GOAL_WX - 5 + c * 5, CY + R_IN + r * 5, 5, 5); }
     ctx.fillStyle = '#c0392b'; ctx.fillRect(GOAL_WX - 22, CY + R_OUT + 9, 44, 15);
     ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('ゴール', GOAL_WX, CY + R_OUT + 17);
+    }
     // スタートの せん（きょりで ばしょが かわる）
     if (race && phase !== 'result') {
       const a = trackPoint(-race.Lw + 18, R_IN + 2), b = trackPoint(-race.Lw + 18, R_OUT - 2);
@@ -1146,7 +1155,7 @@
       ctx.fillStyle = 'rgba(255,253,247,.88)'; ctx.beginPath(); ctx.roundRect(ox, oy, 146, 92, 10); ctx.fill();
       ctx.save(); ctx.translate(ox + 73 - CX * s, oy + 46 - CY * s); ctx.scale(s, s);
       stadium(R_REF); ctx.strokeStyle = '#7fbf6a'; ctx.lineWidth = 95; ctx.stroke();
-      ctx.fillStyle = '#222'; ctx.fillRect(GOAL_WX - 6, CY + R_IN, 12, R_OUT - R_IN);
+      if (goalShown()) { ctx.fillStyle = '#222'; ctx.fillRect(GOAL_WX - 6, CY + R_IN, 12, R_OUT - R_IN); }
       for (let i = 0; i < N; i++) { const p = trackPoint((pos(i) - 1) * race.Lw, R_REF + (i - 2.5) * 12); ctx.fillStyle = HORSES[i].color; ctx.beginPath(); ctx.arc(p.x, p.y, 26, 0, 7); ctx.fill(); }
       ctx.restore();
     }
@@ -1649,7 +1658,7 @@
       g.begin();
       g.flats([[M.ground, g.rgb(th.bg)], [M.standA, g.rgb(th.stand[0])], [M.standB, g.rgb(th.stand[1])], [M.apron, g.rgb(th.apron)], [M.track, surf],
         [M.lanes[0], mix(surf, [1, 1, 1], 0.1)], [M.lanes[1], mix(surf, [1, 1, 1], 0.1)], [M.infield, g.rgb(th.infield)],
-        [M.railO, g.rgb(th.rail)], [M.railI, g.rgb(th.rail)], [M.goalW, [1, 1, 1]], [M.goalB, [0.13, 0.13, 0.13]]]);
+        [M.railO, g.rgb(th.rail)], [M.railI, g.rgb(th.rail)], ...(goalShown() ? [[M.goalW, [1, 1, 1]], [M.goalB, [0.13, 0.13, 0.13]]] : [])]);
       g.balls();
       // まんなかの いけ と かざり
       g.ball(CX - 50, 0.2, CY + 8, 78, 0.8, 36, g.rgb(POND[key]), 0.5);
@@ -1688,7 +1697,7 @@
         }
       });
       // ゴールの はしら と スタートの せん
-      for (const z of photo ? [CY + R_OUT + 3] : [CY + R_IN - 3, CY + R_OUT + 3]) { g.ball(GOAL_WX, 16, z, 2.2, 16, 2.2, [0.85, 0.2, 0.18], 0.4); g.ball(GOAL_WX, 34, z, 4, 4, 4, [1, 0.85, 0.3], 0.8); }
+      if (goalShown()) for (const z of photo ? [CY + R_OUT + 3] : [CY + R_IN - 3, CY + R_OUT + 3]) { g.ball(GOAL_WX, 16, z, 2.2, 16, 2.2, [0.85, 0.2, 0.18], 0.4); g.ball(GOAL_WX, 34, z, 4, 4, 4, [1, 0.85, 0.3], 0.8); }
       if (phase !== 'result') for (let q = 0; q <= 8; q++) { const sp = trackPoint(-race.Lw + 18, R_IN + 4 + q * (R_OUT - R_IN - 8) / 8); g.ball(sp.x, 0.3, sp.y, 2.6, 0.4, 2.6, [1, 1, 1], 0); }
       // スタートの ゲート（かけている あいだは とじていて、スタートで ひらき、すこしして かたづく）
       if (phase === 'bet' || (phase === 'gate' && !gate)) gate = HORSES.map((_, i) => { const p = trackPoint(-race.Lw, laneR(i)); return { x: p.x, y: p.y, a: p.a, w: halfW(i) + 3.2 }; });
@@ -1808,7 +1817,7 @@
       const photoOn = phase === 'race' && photoT > 0;
       if (!photoOn) for (const d of dust) { const q = S3.project(d.x, 3, d.y); if (q.w <= 0) continue; ctx.fillStyle = `rgba(${dcol},${(d.life * 0.32).toFixed(3)})`; ctx.beginPath(); ctx.arc(q.x, q.y, d.r * q.s * 0.9, 0, 7); ctx.fill(); }
       const gq = S3.project(GOAL_WX, 44, CY + R_OUT + 3);
-      if (gq.w > 0) { const fz = Math.max(9, Math.min(22, 12 * gq.s)); ctx.font = `bold ${fz}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeStyle = '#c0392b'; ctx.strokeText('ゴール', gq.x, gq.y); ctx.fillStyle = '#fff'; ctx.fillText('ゴール', gq.x, gq.y); }
+      if (gq.w > 0 && goalShown()) { const fz = Math.max(9, Math.min(22, 12 * gq.s)); ctx.font = `bold ${fz}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeStyle = '#c0392b'; ctx.strokeText('ゴール', gq.x, gq.y); ctx.fillStyle = '#fff'; ctx.fillText('ゴール', gq.x, gq.y); }
       pts.forEach((p, i) => {
         const q = S3.project(p.x, 52, p.y); if (q.w <= 0) return;
         const r = Math.max(7, Math.min(15, 9 * q.s));
