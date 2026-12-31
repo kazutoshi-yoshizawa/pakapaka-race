@@ -17,6 +17,14 @@
   button, canvas { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
   #rlBtn { display:none; width:100%; margin-top:8px; padding:16px; font-size:20px; font-weight:700; color:#fff; background:#e0527c; border:none; border-radius:14px; }
   #rlBtn.on { display:block; }
+  #cheerBtn { display:none; width:100%; margin-top:8px; padding:12px 16px 14px; color:#fff; background:linear-gradient(#ff7fa3,#e0486f); border:3px solid #fff; border-radius:18px; box-shadow:0 7px 0 #9c2747, 0 10px 12px rgba(0,0,0,.25); font-family:inherit; user-select:none; -webkit-user-select:none; position:relative; top:0; }
+  #cheerBtn.on { display:block; }
+  #cheerBtn.hit { top:5px; box-shadow:0 2px 0 #9c2747, 0 4px 6px rgba(0,0,0,.25); }
+  #cheerBtn.full { background:linear-gradient(#ffd24a,#e0a000); box-shadow:0 7px 0 #9a6b00, 0 10px 12px rgba(0,0,0,.25); }
+  #cheerBtn .t { display:block; font-size:24px; font-weight:700; text-shadow:0 2px 0 rgba(0,0,0,.25); }
+  #cheerBtn .s { display:block; font-size:15px; font-weight:700; margin-top:2px; }
+  #cheerBtn .g { display:block; height:14px; margin-top:8px; border-radius:7px; background:rgba(0,0,0,.25); overflow:hidden; }
+  #cheerBtn .g i { display:block; height:100%; width:0; background:#fff; border-radius:7px; }
   #turnHint { display:none; }
   @media (max-width:760px) {
     .wrap { padding:8px; }
@@ -140,6 +148,7 @@
   <canvas id="cv" width="900" height="560"></canvas>
   <div id="turnHint">📱 スマホを横向きにすると、レースが大きく見えるよ</div>
   <button id="rlBtn">🥕 ルーレットを止める！</button>
+  <button id="cheerBtn"><span class="t" id="cheerT">👆 連打で応援！</span><span class="s" id="cheerS"></span><span class="g"><i id="cheerG"></i></span></button>
   <div id="mybets" class="card"></div>
   <div id="msg"></div>
 
@@ -179,7 +188,7 @@
       <ul id="records"></ul>
       <h2 style="margin-top:12px">最近の結果</h2>
       <ul id="hist"></ul>
-      <div class="note">星が5個たまると「宝箱チャンス」！ 箱からは、次のレースで使えるアイテム（🥕🎫👑🛡️🍀）が出るよ。最後の直線では「📣 応援」が出るので、画面をタップして、いちばん多く賭けた馬を応援しよう（ほんの少しだけ速くなるよ）。<br>2連単・馬連・ワイドのどれかを3レース続けて当てるとジャックポット！（単勝・複勝は数えないよ）<br>5レースに1回はグランプリ（配当1.2倍）。<br>メダルは遊び用で、お金にはなりません。</div>
+      <div class="note">星が5個たまると「宝箱チャンス」！ 箱からは、次のレースで使えるアイテム（🥕🎫👑🛡️🍀）が出るよ。最後の直線では、レース画面の下に「👆 連打で応援！」ボタンが出るので、連打して、いちばん多く賭けた馬を応援しよう（ほんの少しだけ速くなるよ）。<br>2連単・馬連・ワイドのどれかを3レース続けて当てるとジャックポット！（単勝・複勝は数えないよ）<br>5レースに1回はグランプリ（配当1.2倍）。<br>メダルは遊び用で、お金にはなりません。</div>
     </div>
   </div>
 </div>
@@ -882,34 +891,6 @@
     if (clock - CH.last >= 0.18 && CH.n < CH_MAX) { CH.n++; CH.last = clock; race.boost[CH.h] += CH_SEC; try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} }   // 1びょうに 5かいまで かぞえる
     return true;
   }
-  function drawCheer(rk) {
-    const FONT = '"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif', h = CH.h, full = CH.n >= CH_MAX;
-    const x = 14, y = 12, w = 280, hh = 132, r = 26, down = 7 * CH.pop, br = 1 + 0.025 * Math.sin(clock * 4.4);   // ゆっくり いきを する（1びょうに 1かい みまん）
-    CH.pop = Math.max(0, CH.pop - 0.14);
-    const face = full ? ['#ffd24a', '#e0a000'] : ['#ff7fa3', '#e0486f'], side = full ? '#9a6b00' : '#9c2747';
-    ctx.save(); ctx.translate(x + w / 2, y + hh / 2); ctx.scale(br, br); ctx.translate(-(x + w / 2), -(y + hh / 2));
-    ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.roundRect(x + 2, y + 14, w, hh, r); ctx.fill();          // かげ
-    ctx.fillStyle = side; ctx.beginPath(); ctx.roundRect(x, y + 9, w, hh, r); ctx.fill();                              // ボタンの あつみ
-    ctx.translate(0, down);                                                                                           // おすと しずむ
-    const gr = ctx.createLinearGradient(0, y, 0, y + hh); gr.addColorStop(0, face[0]); gr.addColorStop(1, face[1]);
-    ctx.fillStyle = gr; ctx.beginPath(); ctx.roundRect(x, y, w, hh, r); ctx.fill();
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.stroke();                                                        // しろい ふち
-    ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.roundRect(x + 10, y + 8, w - 20, 44, 20); ctx.fill();   // つや
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-    ctx.font = `bold 31px ${FONT}`; ctx.lineWidth = 5; ctx.strokeStyle = side;
-    const ttl = full ? '📣 パワー全開！' : '👆 連打で応援！';
-    ctx.strokeText(ttl, x + w / 2, y + 34); ctx.fillStyle = '#fff'; ctx.fillText(ttl, x + w / 2, y + 34);
-    ctx.fillStyle = HORSES[h].color; ctx.beginPath(); ctx.arc(x + 30, y + 74, 14, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 16px sans-serif'; ctx.fillText(String(h + 1), x + 30, y + 75);
-    ctx.textAlign = 'left'; ctx.font = `bold 18px ${FONT}`; ctx.fillText(`${HORSES[h].name}　いま${rk.indexOf(h) + 1}番手`, x + 52, y + 75);
-    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.roundRect(x + 16, y + 98, w - 32, 20, 10); ctx.fill();     // おうえんゲージ
-    if (CH.n) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(x + 16, y + 98, Math.max(20, (w - 32) * CH.n / CH_MAX), 20, 10); ctx.fill(); }
-    ctx.fillStyle = full ? '#7a5200' : (CH.n > CH_MAX * 0.45 ? '#c2335b' : '#fff'); ctx.font = `bold 13px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(full ? 'MAX' : '応援パワー', x + w / 2, y + 109);
-    ctx.restore();
-    // タップした ところに ひろがる わ
-    CH.rip = (CH.rip || []).filter(q => clock - q.t < 0.45);
-    CH.rip.forEach(q => { const k = (clock - q.t) / 0.45; ctx.strokeStyle = `rgba(255,255,255,${0.85 * (1 - k)})`; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(q.x, q.y, 14 + 46 * k, 0, 7); ctx.stroke(); });
-  }
   window.__cheer = () => ({ h: CH.h, n: CH.n, on: !!cheerOn(), boost: CH.h >= 0 && race.boost ? +race.boost[CH.h].toFixed(3) : 0 });
   const CARROT_SEC = 0.3;   // にんじん 1ぽんで ちぢむ ゴールタイム（びょう）＝すこし はやくなる
   function stopRoulette() {
@@ -963,7 +944,6 @@
   cv.addEventListener('pointerdown', e => {
     const rc = cv.getBoundingClientRect(), px = (e.clientX - rc.left) * W / rc.width, py = (e.clientY - rc.top) * H / rc.height;
     if (RL.on && Math.hypot(px - RL.x, py - RL.y) < RL.r + 30) stopRoulette();
-    else cheerTap(px, py);   // おうえんは がめんの どこを タップしても よい
   });
   document.addEventListener('keydown', e => { if (e.code !== 'Space' && e.code !== 'Enter') return; if (RL.on) { e.preventDefault(); stopRoulette(); } else if (cheerOn()) { e.preventDefault(); if (!e.repeat) cheerTap(); } });
   window.__rl = { get: () => ({ on: RL.on, res: RL.res, used: RL.used, spins: RL.spins, T: race.T ? race.T.slice() : null, T0: race.T0 ? race.T0.slice() : null, order: race.order }), aim: green => { RL.ang = (green ? 0.5 : 1.5) * Math.PI / 4; }, stop: stopRoulette };
@@ -1314,7 +1294,7 @@
       ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
       const rk = ranking();
       // じゅんい（さいごの ちょくせんで おうえんできる ときは、かわりに おうえんボタン）
-      if (cheerOn()) drawCheer(rk); else {
+      {
       pill(12, 12, 62, 34 * N + 10, 'rgba(255,253,247,.88)');
       rk.forEach((h, r) => {
         const y = 34 + r * 34;
@@ -2099,7 +2079,18 @@
       gateT += dt * (ff ? 3 : 1); $('timer').textContent = 'ゲートイン';
       if (gateT >= GATE_SEC) { phase = 'bet'; gateDone = true; startRace(); }
     } else { cool += dt; $('timer').textContent = ''; }
-    $('rlBtn').classList.toggle('on', phase === 'race' && RL.on);   // スマホでも おしやすい おおきな とめる ボタン
+    $('rlBtn').classList.toggle('on', phase === 'race' && RL.on);
+    { // おうえんボタン（レースの がめんの そと・ルーレットの ボタンと おなじ ばしょ）
+      const on = !!cheerOn(), b = $('cheerBtn'); CH.pop = Math.max(0, CH.pop - 0.14);
+      b.classList.toggle('on', on);
+      if (on) {
+        const full = CH.n >= CH_MAX, sub = `${CH.h + 1}番 ${HORSES[CH.h].name}　いま${ranking().indexOf(CH.h) + 1}番手`;
+        b.classList.toggle('full', full); b.classList.toggle('hit', CH.pop > 0.5);
+        const t = full ? '📣 パワー全開！' : '👆 連打で応援！'; if ($('cheerT').textContent !== t) $('cheerT').textContent = t;
+        if ($('cheerS').textContent !== sub) $('cheerS').textContent = sub;
+        $('cheerG').style.width = (100 * CH.n / CH_MAX) + '%';
+      }
+    }   // スマホでも おしやすい おおきな とめる ボタン
     update(dt);
     draw();
     requestAnimationFrame(tick);
@@ -2108,6 +2099,7 @@
   document.querySelectorAll('.chip').forEach(b => b.onclick = () => { chip = Number(b.dataset.chip); renderAll(); });
   $('go').onclick = startRace;
   $('rlBtn').onclick = () => stopRoulette();
+  $('cheerBtn').addEventListener('pointerdown', e => { e.preventDefault(); cheerTap(); });
   // 「落ち着いた色」「ゆったり」の きりかえは なくした。まえに オンに した ひとも もとの みためと 1ぷんの じかんせいげんに もどす
   try { localStorage.removeItem('pakapaka_look'); } catch (e) {}
   // かんたん かけ：まえと おなじ／おまかせ
