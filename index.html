@@ -321,7 +321,7 @@
   let single, exacta, placeB, quin, wide, ff = false;
   // たからばこの アイテム（もっていると、つぎに つかえる ときに じどうで つかう）
   const ITEMS = {
-    carrot: { icon: '🥕', name: 'にんじん券', desc: '次に賭けたレースで、にんじんルーレットが1回ふえるよ。' },
+    carrot: { icon: '🥕', name: 'にんじん券', desc: '次に賭けたレースで、ルーレットのにんじんが1本ふえるよ。' },
     boost:  { icon: '🎫', name: '倍率アップ券',   desc: '次に当たったとき、もらえるメダルが1.5倍になるよ。' },
     crown:  { icon: '👑', name: '金のかんむり', desc: 'めったに出ない大当たり！ 次に当たったとき、もらえるメダルが2倍になるよ。' },
     guard:  { icon: '🛡️', name: 'おまもり',       desc: '次に全部はずれたとき、賭けたメダルの半分がもどるよ。' },
@@ -579,9 +579,11 @@
     phase = 'race'; raceT = 0; cool = 0; photoT = 0;
     if (totalBet()) lastBet = { s: single.slice(), p: placeB.slice(), e: exacta.map(r => r.slice()), q: quin.map(r => r.slice()), w: wide.map(r => r.slice()) };
     const w = race.p.slice();
-    const ticket = inv.carrot > 0 && totalBet() > 0 ? 1 : 0; if (ticket) { inv.carrot--; saveMore(); }   // にんじんチケット
-    RL.spins = Math.min(RL_MAX, Math.floor(totalBet() / RL_PER) + ticket);   // 30枚 かけるごとに ルーレット 1かい
-    let text = RL.spins ? `ゲートが開いた！ にんじんルーレットが${RL.spins}回出るよ。自分の馬の番号で止めてね！` : `ゲートが開いた！ がんばれ〜！（${RL_PER}枚以上かけると、にんじんルーレットができるよ）`;
+    // にんじんルーレット：1まい いじょう かけたら 1レースに 1かい。かけた まいすうで にんじんの ほんすうが ふえる（30まいごとに ＋1ぽん・さいだい 5ほん）
+    const baseC = totalBet() > 0 ? Math.min(RL_MAX, 1 + Math.floor(totalBet() / RL_PER)) : 0;
+    const ticket = inv.carrot > 0 && baseC > 0 && baseC < RL_MAX ? 1 : 0; if (ticket) { inv.carrot--; saveMore(); }   // にんじんけん：1ぽん ふえる
+    RL.spins = baseC > 0 ? 1 : 0; RL.carrots = baseC + ticket;
+    let text = RL.spins ? `ゲートが開いた！ にんじんルーレットが出るよ（🥕にんじん${RL.carrots}本${ticket ? '・にんじん券で1本ふえた' : ''}）。自分の馬の番号を狙って止めてね！` : `ゲートが開いた！ がんばれ〜！（1枚でも賭けると、にんじんルーレットができるよ）`;
     // ちゃくじゅんを きめる（つよい うまほど まえに きやすい）
     const left = HORSES.map((_, i) => i), order = [];
     while (left.length) {
@@ -874,7 +876,7 @@
 
   // ---- にんじんルーレット：レースちゅうに みぎしたへ でる。みどりで とめると にんじん ----
   const RL = { x: W - 88, y: H - 150, r: 58, resH: null, spins: 0, on: false, ang: 0, t: 0, used: 0, res: null, resT: 0 };
-  const RL_PER = 30, RL_MAX = 5;   // 30枚ごとに 1かい。1レースに さいだい 5かい
+  const RL_PER = 30, RL_MAX = 5, RL_SLOW = 1.6;   // 30枚ごとに にんじん ＋1ぽん・さいだい 5ほん。おしてから 1.6びょう かけて とまる
   // おうえん：さいごの ちょくせんで タップすると、いちばん おおく かけた うまが ほんの すこしだけ がんばる
   const CH = { h: -1, n: 0, last: -9, pop: 0 }, CH_MAX = 20, CH_SEC = 0.004;   // ぜんぶで 0.08びょう＝さいだいでも はんばしん（0.5ばしん＝0.083びょう）
   function cheerTarget() {
@@ -892,30 +894,36 @@
     return true;
   }
   window.__cheer = () => ({ h: CH.h, n: CH.n, on: !!cheerOn(), boost: CH.h >= 0 && race.boost ? +race.boost[CH.h].toFixed(3) : 0 });
+  const CARROT_TBL = [0, 0.30, 0.45, 0.55, 0.63, 0.70];   // にんじんの ほんすう → ちぢむ タイム（ほんすうが ふえるほど 1ぽんの ききめは ちいさく）
   const CARROT_SEC = 0.3;   // にんじん 1ぽんで ちぢむ ゴールタイム（びょう）＝すこし はやくなる
-  function stopRoulette() {
+  function stopRoulette() {   // おすと、すぐには とまらず、だんだん おそくなって とまる
     if (!RL.on) return;
-    RL.on = false; RL.resT = 0;
+    RL.on = false; RL.slow = 0; Snd.bet(1);
+  }
+  function settleRoulette() {
+    RL.slow = null; RL.resT = 0;
     // はりが さした ばんごうの うまに にんじん（はずれの ますは ない。かけていない うまに とまると その うまが はやくなる）
     const a = ((RL.ang % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2), h = Math.min(N - 1, Math.floor(a / (Math.PI * 2 / N)));
+    const n = Math.max(1, Math.min(RL_MAX, RL.carrots || 1));
     RL.resH = h;
     if (raceT >= race.T[h] - 0.5) { RL.res = 'miss'; Snd.bet(0); setMsg(`残念、${nmK(h)}はもうゴール前。にんじんは間に合わなかった…`); return; }
     const mine = myHorses().includes(h);
     RL.res = mine ? 'hit' : 'rival';
-    race.boost[h] += CARROT_SEC; race.cheer = h; race.carrotAt = clock;
+    race.boost[h] += CARROT_TBL[n]; race.cheer = h; race.carrotAt = clock; race.carrotN = n;
     if (mine) {
       race.carrots = (race.carrots || 0) + 1;
-      Snd.bonus(); setMsg(`🥕 ${nmK(h)}に、にんじんをあげた！ 少し速くなるよ！`);
-      say(`にんじん！ ${nmK(h)} スピードアップ！`, `にんじん！ ${nmS(h)}、スピードアップ！`);
+      Snd.bonus(); setMsg(`🥕 ${nmK(h)}に、にんじんを${n}本あげた！ ${n >= 3 ? 'ぐんと' : '少し'}速くなるよ！`);
+      say(`にんじん${n}本！ ${nmK(h)} スピードアップ！`, `にんじん${n}本！ ${nmS(h)}、スピードアップ！`);
     } else {
-      Snd.bet(0); setMsg(`🥕 あっ！ 賭けていない ${nmK(h)}に、にんじんが… ライバルが少し速くなっちゃった！`);
+      Snd.bet(0); setMsg(`🥕 あっ！ 賭けていない ${nmK(h)}に、にんじん${n}本が… ライバルが速くなっちゃった！`);
       say(`にんじんは ${nmK(h)}へ！`, `おっと、にんじんは、${nmS(h)}へ！`);
     }
   }
   function updateRoulette(dt, lp) {
     // かいすうぶんを スタートあとから スパートまえまでに ならべて だす
     const n = RL.spins || 0, end = race.spurtAt - 0.08, mark = 0.1 + (end - 0.1) * RL.used / Math.max(1, n);
-    if (!RL.on && !RL.res && RL.used < n && lp > mark && lp < end) { RL.on = true; RL.t = 0; RL.used++; }
+    if (!RL.on && RL.slow == null && !RL.res && RL.used < n && lp > mark && lp < end) { RL.on = true; RL.t = 0; RL.used++; RL.resH = null; }
+    if (RL.slow != null) { RL.slow += dt; const q = Math.max(0, 1 - RL.slow / RL_SLOW); RL.ang += dt * 5.2 * q * q; if (RL.slow >= RL_SLOW) settleRoulette(); }
     if (RL.on) { RL.ang += dt * 5.2; RL.t += dt; if (RL.t > 7 || lp > race.spurtAt) { RL.on = false; RL.res = 'miss'; RL.resH = null; RL.resT = 0.8; } }
     if (RL.res) { RL.resT += dt; if (RL.resT > 1.6) RL.res = null; }
     // にんじんの ききめを なめらかに タイムへ うつす
@@ -927,13 +935,13 @@
     if (changed) race.order = HORSES.map((_, i) => i).sort((x, y) => race.T[x] - race.T[y]);   // ちゃくじゅんも かわる
   }
   function drawRoulette() {
-    if (!RL.on && !RL.res) return;
+    if (!RL.on && !RL.res && RL.slow == null) return;
     const { x, y, r } = RL, seg = Math.PI * 2 / N, mine = myHorses();
     const FONT = '"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif';
     ctx.fillStyle = 'rgba(255,253,247,.96)'; ctx.beginPath(); ctx.arc(x, y, r + 8, 0, 7); ctx.fill();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (let k = 0; k < N; k++) {
-      const a0 = -Math.PI / 2 + k * seg, am = a0 + seg / 2, my = mine.includes(k), got = !RL.on && RL.resH === k;
+      const a0 = -Math.PI / 2 + k * seg, am = a0 + seg / 2, my = mine.includes(k), got = !RL.on && RL.slow == null && RL.resH === k;
       ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, a0, a0 + seg); ctx.closePath();
       ctx.fillStyle = HORSES[k].color; ctx.fill();
       if (!my) { ctx.fillStyle = 'rgba(255,253,247,.62)'; ctx.fill(); }          // かけていない うまは うすく
@@ -950,10 +958,10 @@
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(na) * (r - 4), y + Math.sin(na) * (r - 4)); ctx.stroke();
     ctx.fillStyle = '#2b2a26'; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill();
     pill(x - 66, y - r - 36, 132, 24, 'rgba(43,42,38,.86)');
-    ctx.fillStyle = '#fff'; ctx.font = `bold 13px ${FONT}`; ctx.fillText(`🥕 ルーレット ${RL.used}/${RL.spins}`, x, y - r - 23);
+    ctx.fillStyle = '#fff'; ctx.font = `bold 13px ${FONT}`; ctx.fillText(`ルーレット　🥕×${RL.carrots || 1}`, x, y - r - 23);
     const hn = RL.resH == null ? '' : (RL.resH + 1) + '番';
-    const label = RL.on ? '自分の馬で止める！' : RL.res === 'hit' ? `🥕 ${hn}に当たり！` : RL.res === 'rival' ? `🥕 ${hn}へ…` : '残念…';
-    pill(x - 70, y + r + 12, 140, 24, RL.on ? 'rgba(47,125,79,.95)' : RL.res === 'hit' ? 'rgba(232,71,127,.95)' : 'rgba(110,105,95,.9)');
+    const label = RL.on ? '自分の馬で止める！' : RL.slow != null ? '止まれ、止まれ…！' : RL.res === 'hit' ? `🥕 ${hn}に当たり！` : RL.res === 'rival' ? `🥕 ${hn}へ…` : '残念…';
+    pill(x - 70, y + r + 12, 140, 24, RL.on ? 'rgba(47,125,79,.95)' : RL.slow != null ? 'rgba(224,160,0,.95)' : RL.res === 'hit' ? 'rgba(232,71,127,.95)' : 'rgba(110,105,95,.9)');
     ctx.fillStyle = '#fff'; ctx.font = `bold 13px ${FONT}`; ctx.fillText(label, x, y + r + 25);
   }
   cv.addEventListener('pointerdown', e => {
@@ -961,7 +969,7 @@
     if (RL.on && Math.hypot(px - RL.x, py - RL.y) < RL.r + 30) stopRoulette();
   });
   document.addEventListener('keydown', e => { if (e.code !== 'Space' && e.code !== 'Enter') return; if (RL.on) { e.preventDefault(); stopRoulette(); } else if (cheerOn()) { e.preventDefault(); if (!e.repeat) cheerTap(); } });
-  window.__rl = { get: () => ({ on: RL.on, res: RL.res, used: RL.used, spins: RL.spins, T: race.T ? race.T.slice() : null, T0: race.T0 ? race.T0.slice() : null, order: race.order }), aim: h => { RL.ang = (h + 0.5) * Math.PI * 2 / N; }, resH: () => RL.resH, stop: stopRoulette };
+  window.__rl = { get: () => ({ on: RL.on, res: RL.res, used: RL.used, spins: RL.spins, T: race.T ? race.T.slice() : null, T0: race.T0 ? race.T0.slice() : null, order: race.order }), aim: h => { RL.ang = (h + 0.5) * Math.PI * 2 / N; }, land: h => { RL.ang = (h + 0.5) * Math.PI * 2 / N; RL.on = false; RL.slow = RL_SLOW - 0.02; }, st: () => ({ slow: RL.slow, carrots: RL.carrots, ang: +RL.ang.toFixed(2) }), resH: () => RL.resH, stop: stopRoulette };
 
   // ---- え を かく（うえから みた だえんコース）----
   const CX = 450, CY = 255, HL = 190, R_IN = 130, R_OUT = 230, R_REF = 172;
@@ -1454,7 +1462,7 @@
       if (phase === 'race') {
         banner = { text: 'スタート！', color: 'rgba(47,125,79,.92)', t: 0, life: 1.6 }; spurtShown = false;
         Object.assign(comm, { first: false, half: false, corner: false, duel: false, goal: false, late: false, lead: -1 });
-        Snd.setMode('race'); Snd.gate(); liveKey = ''; RL.on = false; RL.res = null; RL.used = 0;
+        Snd.setMode('race'); Snd.gate(); liveKey = ''; RL.on = false; RL.slow = null; RL.res = null; RL.used = 0;
         if (race.weather.key === 'bubble') say(`泡がいっぱいの中 ${race.dist}m、スタート！`, `泡がいっぱいの中、${race.dist}メートル、スタートしました！`);
         else if (race.weather.key === 'sweets') say(`お菓子が降る中 ${race.dist}m、スタート！`, `お菓子が降る中、${race.dist}メートル、スタートしました！`);
         else if (race.weather.key === 'meteor') say(`流星群の中 ${race.dist}m、スタート！`, `流星群の中、${race.dist}メートル、スタートしました！`);
