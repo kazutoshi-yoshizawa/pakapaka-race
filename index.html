@@ -1037,6 +1037,7 @@
   window.__rl = { get: () => ({ on: RL.on, res: RL.res, used: RL.used, spins: RL.spins, T: race.T ? race.T.slice() : null, T0: race.T0 ? race.T0.slice() : null, order: race.order }), aim: h => { RL.ang = (h + 0.5) * Math.PI * 2 / N; }, land: h => { RL.ang = (h + 0.5) * Math.PI * 2 / N; RL.on = false; RL.slow = 0.98; RL.slowDur = 1; RL.wS = 0; }, st: () => ({ slow: RL.slow, carrots: RL.carrots, ang: +RL.ang.toFixed(2) }), resH: () => RL.resH, stop: stopRoulette };
 
   // ---- え を かく（うえから みた だえんコース）----
+  const PX = 450, PZ = 255 - 60;   // いけの まんなか（スクリーンの おく）
   const CX = 450, CY = 255, HL = 190, R_IN = 130, R_OUT = 230, R_REF = 172;
   const ARC = Math.PI * R_REF, PERIM = 4 * HL + 2 * ARC, E0 = HL + 120, GOAL_WX = CX + 120;
   // よこの いち（うちがわの さく から どれだけ そとか）。レースちゅうは じゆうに うごく
@@ -1271,20 +1272,20 @@
     for (let k = 0; k < 4; k++) { stadium(R_IN + 12.5 + k * 25); ctx.strokeStyle = 'rgba(255,255,255,.09)'; ctx.stroke(); }
     stadium(R_IN); ctx.fillStyle = th.infield; ctx.fill();
     // まんなかの かざり
-    const inPond = f => Math.hypot((f.x - CX + 50) / 84, (f.y - CY - 8) / 42) < 1;
+    const inPond = f => Math.hypot((f.x - PX) / 84, (f.y - PZ) / 42) < 1;
     if (th.key === 'turf') {              // いけ と はな
-      ctx.fillStyle = '#6dbbe3'; ctx.beginPath(); ctx.ellipse(CX - 50, CY + 8, 78, 36, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#6dbbe3'; ctx.beginPath(); ctx.ellipse(PX, PZ, 78, 36, 0, 0, 7); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(CX - 70, CY - 2, 30, 8, 0, 0, 7); ctx.fill();
       for (const f of flowers) { if (inPond(f)) continue; ctx.fillStyle = f.c; dot(f.x, f.y, 2); }
     } else if (th.key === 'space') {      // ぎんが と ほし
-      [['rgba(110,80,220,.45)', 96, 40], ['rgba(180,150,255,.45)', 62, 24], ['rgba(255,240,255,.8)', 20, 9]].forEach(([c, rx, ry]) => { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(CX - 50, CY + 8, rx, ry, -0.35, 0, 7); ctx.fill(); });
+      [['rgba(110,80,220,.45)', 96, 40], ['rgba(180,150,255,.45)', 62, 24], ['rgba(255,240,255,.8)', 20, 9]].forEach(([c, rx, ry]) => { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(PX, PZ, rx, ry, -0.35, 0, 7); ctx.fill(); });
       flowers.forEach((f, k) => { ctx.fillStyle = k % 3 ? '#ffffff' : '#ffe27a'; dot(f.x, f.y, 1.4 + (k % 3) * 0.5); });
     } else if (th.key === 'sea') {        // あかるい みず と あわ
-      ctx.fillStyle = 'rgba(120,215,245,.45)'; ctx.beginPath(); ctx.ellipse(CX - 50, CY + 8, 90, 40, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(120,215,245,.45)'; ctx.beginPath(); ctx.ellipse(PX, PZ, 90, 40, 0, 0, 7); ctx.fill();
       ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.2;
       flowers.forEach((f, k) => { ctx.beginPath(); ctx.arc(f.x, f.y - (t * 10 + k * 13) % 34, 1.8 + (k % 3), 0, 7); ctx.stroke(); });
     } else {                              // いちごミルクの いけ と カラースプレー
-      ctx.fillStyle = '#ff9fc0'; ctx.beginPath(); ctx.ellipse(CX - 50, CY + 8, 78, 36, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ff9fc0'; ctx.beginPath(); ctx.ellipse(PX, PZ, 78, 36, 0, 0, 7); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.ellipse(CX - 70, CY - 2, 30, 8, 0, 0, 7); ctx.fill();
       flowers.forEach((f, k) => { if (inPond(f)) return; ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(k * 1.3); ctx.fillStyle = ['#ff7fb0', '#7fc8ff', '#ffb347', '#8fdf9f'][k % 4]; ctx.fillRect(-3.5, -1.2, 7, 2.4); ctx.restore(); });
     }
@@ -1882,13 +1883,13 @@
     // じめんの もよう（しばの しま・さんぽみち・いけの ふち・かだん）と、たてた いた（おおがた ビジョン）
     const ell = (cx, cz, rx, rz) => { const o = []; for (let k = 0; k < 22; k++) { const a = k / 22 * 6.2832, b2 = (k + 1) / 22 * 6.2832; o.push(cx, 0, cz, cx + Math.cos(a) * rx, 0, cz + Math.sin(a) * rz, cx + Math.cos(b2) * rx, 0, cz + Math.sin(b2) * rz); } return o; };
     const vq = (x0, x1, y0, y1, z) => [x0, y0, z, x1, y0, z, x1, y1, z, x0, y0, z, x1, y1, z, x0, y1, z, x0, y0, z, x1, y1, z, x1, y0, z, x0, y0, z, x0, y1, z, x1, y1, z];
-    const PADS = [[200, 205, 22, 12], [238, 322, 26, 14], [692, 205, 20, 11], [702, 318, 24, 13], [500, 165, 18, 9], [335, 346, 20, 9]];
+    const PADS = [[200, 205, 22, 12], [238, 322, 26, 14], [692, 205, 20, 11], [702, 318, 24, 13], [500, 165, 18, 9], [320, 350, 18, 9]];
     const stripes = []; for (let k = 0; k < 10; k += 2) stripes.push(...quad(CX - HL + k * 38, CY - R_IN + 3, CX - HL + (k + 1) * 38, CY + R_IN - 3));
     const D = {
-      stripes: g.flatMesh(stripes), path: ring(R_IN - 21, R_IN - 14), shore: g.flatMesh(ell(CX - 50, CY + 8, 92, 47)),
-      pads: g.flatMesh(PADS.flatMap(q => ell(...q))), padA: g.flatMesh(ell(590, 252, 46, 30)), clock: g.flatMesh(ell(590, 322, 36, 22)),
-      // きょだい スクリーン（いけの おく）。えいぞうは 2Dで うえから はる
-      vFrame: g.flatMesh([...vq(334, 466, 8, 72, 205), ...vq(352, 360, 0, 8, 205), ...vq(440, 448, 0, 8, 205)]), vScreen: g.flatMesh(vq(340, 460, 12, 68, 205)),
+      stripes: g.flatMesh(stripes), path: ring(R_IN - 21, R_IN - 14), shore: g.flatMesh(ell(PX, PZ, 90, 43)),
+      pads: g.flatMesh(PADS.flatMap(q => ell(...q))), padA: g.flatMesh(ell(648, 252, 46, 30)), clock: g.flatMesh(ell(645, 338, 36, 22)),
+      // きょだい スクリーン（うちがわの まんなか・さいごの ちょくせん より）。えいぞうは 2Dで うえから はる
+      vFrame: g.flatMesh([...vq(334, 566, 8, 112, 345), ...vq(364, 374, 0, 8, 345), ...vq(526, 536, 0, 8, 345)]), vScreen: g.flatMesh(vq(340, 560, 12, 108, 345)),
     };
     const DCOL = {
       turf:  { path: '#e3d3a4', shore: '#e3d3a4', pads: '#6b4f33', padA: null,      stripe: 0.07 },
@@ -1912,62 +1913,62 @@
           b(x, r * 0.5, z, r * 0.22, r * 0.6, r * 0.22, [0.42, 0.29, 0.18], 0); b(x, r * 1.25, z, r, r * 0.95, r, [0.2, 0.47, 0.24], 0.05); b(x - r * 0.2, r * 1.75, z, r * 0.62, r * 0.6, r * 0.62, [0.27, 0.56, 0.3], 0.05); });
         // はなどけい
         const FC = [[0.93, 0.26, 0.3], [1, 0.85, 0.3], [1, 1, 1], [1, 0.62, 0.78]];
-        for (let q = 0; q < 18; q++) b(590 + cs(q * 0.349) * 31, 2.5, 322 + sn(q * 0.349) * 18, 3.2, 3, 3.2, FC[q % 4], 0.4);
-        for (let q = 1; q <= 4; q++) { b(590 + cs(t * 0.25) * q * 6, 2, 322 + sn(t * 0.25) * q * 3.5, 1.7, 1.5, 1.7, [1, 1, 1], 0.5); if (q < 4) b(590 + cs(t * 0.02 + 2) * q * 5.5, 2, 322 + sn(t * 0.02 + 2) * q * 3.2, 2, 1.5, 2, [0.95, 0.8, 0.3], 0.5); }
-        b(590, 3, 322, 3.5, 3, 3.5, [0.93, 0.26, 0.3], 0.6);
+        for (let q = 0; q < 18; q++) b(645 + cs(q * 0.349) * 31, 2.5, 338 + sn(q * 0.349) * 18, 3.2, 3, 3.2, FC[q % 4], 0.4);
+        for (let q = 1; q <= 4; q++) { b(645 + cs(t * 0.25) * q * 6, 2, 338 + sn(t * 0.25) * q * 3.5, 1.7, 1.5, 1.7, [1, 1, 1], 0.5); if (q < 4) b(645 + cs(t * 0.02 + 2) * q * 5.5, 2, 338 + sn(t * 0.02 + 2) * q * 3.2, 2, 1.5, 2, [0.95, 0.8, 0.3], 0.5); }
+        b(645, 3, 338, 3.5, 3, 3.5, [0.93, 0.26, 0.3], 0.6);
         // かだんの はな
         PADS.forEach(([x, z, rx, rz], k) => { for (let q = 0; q < 7; q++) b(x + cs(q * 0.9 + k) * rx * 0.6 * (q ? 1 : 0), 2.5, z + sn(q * 0.9 + k) * rz * 0.6 * (q ? 1 : 0), 3, 3, 3, FC[(q + k) % 4], 0.4); });
         // いけの ふんすい
-        b(CX - 50, 2, CY + 8, 9, 2.5, 6, [0.92, 0.94, 0.97], 0.6); b(CX - 50, 9, CY + 8, 2, 8, 2, [0.85, 0.95, 1], 0.8);
-        for (let q = 0; q < 8; q++) { const ph = (t * 0.7 + q / 8) % 1; b(CX - 50 + cs(q * 0.785) * ph * 17, 16 + 26 * 4 * ph * (1 - ph) - 16 * ph, CY + 8 + sn(q * 0.785) * ph * 9, 1.7, 1.7, 1.7, [0.85, 0.95, 1], 0.8); }
+        b(PX, 2, PZ, 9, 2.5, 6, [0.92, 0.94, 0.97], 0.6); b(PX, 9, PZ, 2, 8, 2, [0.85, 0.95, 1], 0.8);
+        for (let q = 0; q < 8; q++) { const ph = (t * 0.7 + q / 8) % 1; b(PX + cs(q * 0.785) * ph * 17, 16 + 26 * 4 * ph * (1 - ph) - 16 * ph, PZ + sn(q * 0.785) * ph * 9, 1.7, 1.7, 1.7, [0.85, 0.95, 1], 0.8); }
         // いけがき
         for (let x = 286; x <= 616; x += 15) b(x, 3.5, CY + R_IN - 9, 7.5, 4, 3.5, [0.2, 0.47, 0.24], 0.05);
       } else if (key === 'space') {
         // ロケットと はっしゃだい
-        b(590, 31, 252, 8.5, 25, 8.5, [0.95, 0.95, 1], 0.7); b(590, 56, 252, 5.6, 9, 5.6, [0.9, 0.25, 0.25], 0.6); b(590, 38, 259.5, 3, 3, 1.6, [0.5, 0.85, 1], 0.9);
-        for (const [dx, dz] of [[-9, 0], [9, 0], [0, 8]]) b(590 + dx, 9, 252 + dz, dx ? 3.5 : 3, 9, dz ? 3.5 : 3, [0.9, 0.25, 0.25], 0.4);
-        b(610, 22, 250, 1.6, 22, 1.6, [0.6, 0.62, 0.72], 0.5); for (let q = 0; q < 3; q++) b(600 + q * 4, 40, 250, 2, 1.2, 1.2, [0.6, 0.62, 0.72], 0.5);
+        b(648, 31, 252, 8.5, 25, 8.5, [0.95, 0.95, 1], 0.7); b(648, 56, 252, 5.6, 9, 5.6, [0.9, 0.25, 0.25], 0.6); b(648, 38, 259.5, 3, 3, 1.6, [0.5, 0.85, 1], 0.9);
+        for (const [dx, dz] of [[-9, 0], [9, 0], [0, 8]]) b(648 + dx, 9, 252 + dz, dx ? 3.5 : 3, 9, dz ? 3.5 : 3, [0.9, 0.25, 0.25], 0.4);
+        b(668, 22, 250, 1.6, 22, 1.6, [0.6, 0.62, 0.72], 0.5); for (let q = 0; q < 3; q++) b(658 + q * 4, 40, 250, 2, 1.2, 1.2, [0.6, 0.62, 0.72], 0.5);
         // きちの ドーム
         b(232, 0, 300, 25, 21, 25, [0.55, 0.85, 1], 0.9); b(266, 0, 318, 13, 11, 13, [0.7, 0.9, 1], 0.9); b(204, 0, 324, 10, 9, 10, [0.7, 0.9, 1], 0.9); b(250, 2, 311, 8, 3, 5, [0.75, 0.78, 0.86], 0.5);
         // アンテナ
         b(692, 10, 205, 1.5, 10, 1.5, [0.7, 0.72, 0.8], 0.5); b(692, 23, 205, 10, 10, 2.5, [0.92, 0.92, 0.96], 0.6); b(692, 23, 209, 1.5, 1.5, 3, [0.9, 0.3, 0.3], 0.5);
         // ぎんがの うえの UFO（ゆっくり ただよう）
-        const ux = CX - 50 + sn(t * 0.35) * 42, uy = 36 + sn(t * 0.8) * 3, uz = CY + 8;
+        const ux = PX + sn(t * 0.35) * 42, uy = 36 + sn(t * 0.8) * 3, uz = PZ;
         b(ux, uy, uz, 21, 4, 21, [0.7, 0.75, 0.85], 0.8); b(ux, uy + 4, uz, 8.5, 6.5, 8.5, [0.6, 1, 0.8], 0.9);
         for (let q = 0; q < 6; q++) b(ux + cs(q * 1.047 + t * 0.5) * 17, uy - 1.5, uz + sn(q * 1.047 + t * 0.5) * 17, 2, 2, 2, g.rgb(PAL.space[q % 5]), 0.8);
         // うちゅうじん
-        [[296, 346, 0], [312, 352, 1], [520, 346, 2], [660, 340, 3]].forEach(([x, z, k]) => { const y = Math.abs(sn(t * 1.3 + k)) * 2; b(x, 4 + y, z, 3.6, 4.5, 3.2, [0.5, 0.9, 0.55], 0.4); b(x, 11 + y, z, 4.4, 4, 4, [0.55, 0.95, 0.6], 0.5); b(x - 1.6, 12 + y, z + 3.4, 1.1, 1.4, 0.8, [0.1, 0.1, 0.15], 0.9); b(x + 1.6, 12 + y, z + 3.4, 1.1, 1.4, 0.8, [0.1, 0.1, 0.15], 0.9); });
+        [[296, 346, 0], [312, 352, 1], [590, 352, 2], [660, 340, 3]].forEach(([x, z, k]) => { const y = Math.abs(sn(t * 1.3 + k)) * 2; b(x, 4 + y, z, 3.6, 4.5, 3.2, [0.5, 0.9, 0.55], 0.4); b(x, 11 + y, z, 4.4, 4, 4, [0.55, 0.95, 0.6], 0.5); b(x - 1.6, 12 + y, z + 3.4, 1.1, 1.4, 0.8, [0.1, 0.1, 0.15], 0.9); b(x + 1.6, 12 + y, z + 3.4, 1.1, 1.4, 0.8, [0.1, 0.1, 0.15], 0.9); });
         // はた
         b(500, 9, 165, 0.9, 9, 0.9, [0.9, 0.9, 0.95], 0.5); b(504.5, 15, 165, 4.5, 3, 0.6, [1, 0.85, 0.3], 0.3);
       } else if (key === 'sea') {
         // しずんだ ふね
-        b(590, 9, 252, 42, 10, 13, [0.45, 0.3, 0.2], 0.2); b(590, 15, 252, 36, 4.5, 10, [0.62, 0.44, 0.28], 0.1);
-        b(578, 37, 252, 1.7, 22, 1.7, [0.4, 0.27, 0.17], 0.1); b(606, 31, 252, 1.5, 16, 1.5, [0.4, 0.27, 0.17], 0.1); b(578, 42, 253.5, 12, 9, 0.9, [0.93, 0.9, 0.8], 0.1); b(606, 36, 253.5, 8, 6, 0.8, [0.93, 0.9, 0.8], 0.1);
+        b(648, 9, 252, 42, 10, 13, [0.45, 0.3, 0.2], 0.2); b(648, 15, 252, 36, 4.5, 10, [0.62, 0.44, 0.28], 0.1);
+        b(636, 37, 252, 1.7, 22, 1.7, [0.4, 0.27, 0.17], 0.1); b(664, 31, 252, 1.5, 16, 1.5, [0.4, 0.27, 0.17], 0.1); b(636, 42, 253.5, 12, 9, 0.9, [0.93, 0.9, 0.8], 0.1); b(664, 36, 253.5, 8, 6, 0.8, [0.93, 0.9, 0.8], 0.1);
         // たからばこ
-        b(520, 5, 342, 9, 5, 6, [0.55, 0.35, 0.15], 0.3); b(520, 11, 339, 9, 3, 5.5, [0.72, 0.5, 0.2], 0.4);
-        for (let q = 0; q < 5; q++) b(514 + q * 3, 9.5, 343 + (q % 2), 2, 2, 2, [1, 0.84, 0.25], 0.95);
+        b(590, 5, 352, 9, 5, 6, [0.55, 0.35, 0.15], 0.3); b(590, 11, 349, 9, 3, 5.5, [0.72, 0.5, 0.2], 0.4);
+        for (let q = 0; q < 5; q++) b(584 + q * 3, 9.5, 353 + (q % 2), 2, 2, 2, [1, 0.84, 0.25], 0.95);
         // おおきな かい と しんじゅ
         b(238, 4, 322, 17, 4, 12, [1, 0.75, 0.85], 0.5); b(238, 14, 314, 17, 4.5, 10, [1, 0.8, 0.88], 0.5); b(238, 9, 322, 5.5, 5.5, 5.5, [1, 1, 1], 1);
         // わかめ（ゆっくり ゆれる）
-        [[200, 205], [214, 200], [692, 205], [706, 212], [702, 318], [335, 346], [500, 165], [160, 262], [742, 262]].forEach(([x, z], k) => { for (let q = 0; q < 5; q++) b(x + sn(t * 1.1 + q * 0.6 + k) * q * 1.3, 4 + q * 6.5, z, 3.2, 4.6, 2.4, [0.25, 0.7 - q * 0.04, 0.4], 0.3); });
+        [[200, 205], [214, 200], [700, 200], [714, 212], [702, 318], [320, 350], [500, 165], [160, 262], [742, 262]].forEach(([x, z], k) => { for (let q = 0; q < 5; q++) b(x + sn(t * 1.1 + q * 0.6 + k) * q * 1.3, 4 + q * 6.5, z, 3.2, 4.6, 2.4, [0.25, 0.7 - q * 0.04, 0.4], 0.3); });
         // クラゲ
-        [[300, 180, 0], [660, 250, 1], [470, 340, 2]].forEach(([x, z, k]) => { const y = 30 + sn(t * 0.9 + k * 2) * 5, xx = x + sn(t * 0.3 + k) * 14; b(xx, y, z, 7.5, 5.5, 7.5, [1, 0.8, 0.95], 0.7); for (let q = -1; q <= 1; q++) b(xx + q * 4, y - 8 - Math.abs(sn(t * 1.5 + q + k)) * 2, z, 1.2, 5, 1.2, [1, 0.88, 0.97], 0.5); });
+        [[300, 180, 0], [712, 285, 1], [250, 340, 2]].forEach(([x, z, k]) => { const y = 30 + sn(t * 0.9 + k * 2) * 5, xx = x + sn(t * 0.3 + k) * 14; b(xx, y, z, 7.5, 5.5, 7.5, [1, 0.8, 0.95], 0.7); for (let q = -1; q <= 1; q++) b(xx + q * 4, y - 8 - Math.abs(sn(t * 1.5 + q + k)) * 2, z, 1.2, 5, 1.2, [1, 0.88, 0.97], 0.5); });
         // あかるい みずの うえを およぐ さかな
         for (let q = 0; q < 6; q++) { const a = t * 0.4 + q * 1.047, rx = 60 - (q % 3) * 14, rz = 26 - (q % 3) * 6, c = g.rgb(PAL.sea[q % 4]);
-          b(CX - 50 + cs(a) * rx, 8 + (q % 3) * 4, CY + 8 + sn(a) * rz, 4.2, 3, 3, c, 0.6); b(CX - 50 + cs(a - 0.13) * rx, 8 + (q % 3) * 4, CY + 8 + sn(a - 0.13) * rz, 2.2, 2.6, 1.6, c, 0.6); }
+          b(PX + cs(a) * rx, 8 + (q % 3) * 4, PZ + sn(a) * rz, 4.2, 3, 3, c, 0.6); b(PX + cs(a - 0.13) * rx, 8 + (q % 3) * 4, PZ + sn(a - 0.13) * rz, 2.2, 2.6, 1.6, c, 0.6); }
       } else {
         // 3だんの ケーキ
-        b(590, 8, 252, 37, 9, 26, [1, 0.95, 0.85], 0.3); b(590, 24, 252, 25, 8, 17.5, [1, 0.7, 0.82], 0.3); b(590, 38, 252, 13.5, 7, 9.5, [1, 0.95, 0.85], 0.3); b(590, 49, 252, 5, 6, 5, [0.9, 0.15, 0.25], 0.7);
-        for (let q = 0; q < 14; q++) b(590 + cs(q * 0.449) * 33, 16, 252 + sn(q * 0.449) * 23, 4, 3.4, 4, [1, 1, 1], 0.6);
-        for (let q = 0; q < 9; q++) b(590 + cs(q * 0.698) * 21, 31, 252 + sn(q * 0.698) * 14.5, 3, 3, 3, q % 2 ? [0.9, 0.15, 0.25] : [1, 1, 1], 0.6);
+        b(648, 8, 252, 37, 9, 26, [1, 0.95, 0.85], 0.3); b(648, 24, 252, 25, 8, 17.5, [1, 0.7, 0.82], 0.3); b(648, 38, 252, 13.5, 7, 9.5, [1, 0.95, 0.85], 0.3); b(648, 49, 252, 5, 6, 5, [0.9, 0.15, 0.25], 0.7);
+        for (let q = 0; q < 14; q++) b(648 + cs(q * 0.449) * 33, 16, 252 + sn(q * 0.449) * 23, 4, 3.4, 4, [1, 1, 1], 0.6);
+        for (let q = 0; q < 9; q++) b(648 + cs(q * 0.698) * 21, 31, 252 + sn(q * 0.698) * 14.5, 3, 3, 3, q % 2 ? [0.9, 0.15, 0.25] : [1, 1, 1], 0.6);
         // アイスクリーム
         [[232, 300, 0], [200, 205, 1], [702, 212, 2]].forEach(([x, z, k]) => { b(x, 10, z, 5.2, 11, 5.2, [0.85, 0.62, 0.35], 0.1); b(x, 25, z, 8.2, 8, 8.2, g.rgb(PAL.candy[k % 4]), 0.5); b(x, 36, z, 6.6, 6.5, 6.6, g.rgb(PAL.candy[(k + 2) % 4]), 0.5); b(x, 44, z, 2.3, 2.3, 2.3, [0.9, 0.15, 0.25], 0.8); });
         // ぺろぺろキャンディ
         [[690, 322, 0, 12], [500, 165, 1, 9], [160, 262, 2, 10], [742, 262, 3, 10]].forEach(([x, z, k, r]) => { b(x, r * 0.7, z, r * 0.1, r * 0.8, r * 0.1, [1, 1, 1], 0.2); b(x, r * 1.9, z, r, r, r * 0.4, g.rgb(PAL.candy[k % 4]), 0.8); b(x, r * 1.9, z + 0.6, r * 0.5, r * 0.5, r * 0.4, [1, 1, 1], 0.8); });
         // ドーナツ
-        [[238, 334, 0], [335, 346, 1], [702, 340, 2]].forEach(([x, z, k]) => { b(x, 3, z, 12, 3.2, 8, [0.82, 0.58, 0.32], 0.3); b(x, 5, z, 10.5, 2.2, 7, g.rgb(PAL.candy[k % 4]), 0.7); b(x, 6.2, z, 3.5, 1.4, 2.4, [1, 0.95, 0.8], 0); });
+        [[238, 334, 0], [320, 350, 1], [702, 340, 2]].forEach(([x, z, k]) => { b(x, 3, z, 12, 3.2, 8, [0.82, 0.58, 0.32], 0.3); b(x, 5, z, 10.5, 2.2, 7, g.rgb(PAL.candy[k % 4]), 0.7); b(x, 6.2, z, 3.5, 1.4, 2.4, [1, 0.95, 0.8], 0); });
         // キャンディケイン（しましまの つえ）
-        [[520, 346], [650, 346]].forEach(([x, z]) => { for (let q = 0; q < 12; q++) { const up = Math.min(q, 8) * 3, a = Math.max(0, q - 8) * 0.75; b(x + (1 - cs(a)) * 5, 2 + up + sn(a) * 5, z, 2, 2, 2, q % 2 ? [0.92, 0.2, 0.3] : [1, 1, 1], 0.7); } });
+        [[588, 352], [660, 346]].forEach(([x, z]) => { for (let q = 0; q < 12; q++) { const up = Math.min(q, 8) * 3, a = Math.max(0, q - 8) * 0.75; b(x + (1 - cs(a)) * 5, 2 + up + sn(a) * 5, z, 2, 2, 2, q % 2 ? [0.92, 0.2, 0.3] : [1, 1, 1], 0.7); } });
       }
     }
     const PAL = { space: ['#e58f5a', '#7fd0c4', '#e6c86a', '#c58bff', '#f08aa5'], sea: ['#ff8fa3', '#ffb347', '#c58bff', '#6fe0c0'], candy: ['#ff7fb0', '#7fc8ff', '#ffc94d', '#b98cff'] };
@@ -1987,11 +1988,11 @@
       raceT = rt; cool = 0;
       try { return renderMain(rt * 0.9 + 100, running, true); } finally { raceT = keep[0]; cool = keep[1]; }
     }
-    // ちゅうけいカメラ：せんとうの うまを ななめ まえの そとがわ から アップで おう（スクリーンに うつす）
+    // ちゅうけいカメラ：せんとうの うまを コースの そとがわ から ま横に おう（スクリーンに うつす）
     let relayCam = null; const rc = { eye: null, tgt: null };
     function relay(t, running) {
       const i = phase === 'race' ? ranking()[0] : phase === 'result' && race.order ? race.order[0] : 2, p = horsePt(i);
-      const fx = Math.cos(p.a), fz = Math.sin(p.a), eye = [p.x - fx * 120 - fz * 70, 32, p.y - fz * 120 + fx * 70], tgt = [p.x + fx * 26, 9, p.y + fz * 26];
+      const fx = Math.cos(p.a), fz = Math.sin(p.a), eye = [p.x - fz * 330 - fx * 40, 78, p.y + fx * 330 - fz * 40], tgt = [p.x - fx * 22, 14, p.y - fz * 22];   // コースの そとから ま横に うつす
       if (!rc.eye || Math.hypot(rc.eye[0] - eye[0], rc.eye[2] - eye[2]) > 400) { rc.eye = eye; rc.tgt = tgt; }
       else for (let k = 0; k < 3; k++) { rc.eye[k] += (eye[k] - rc.eye[k]) * 0.1; rc.tgt[k] += (tgt[k] - rc.tgt[k]) * 0.16; }
       relayCam = rc; try { renderMain(t, running, false); } finally { relayCam = null; }
@@ -2000,7 +2001,7 @@
       const th = race.theme, key = th.key, surf = g.rgb(race.surface === 'dirt' ? th.dirt : th.turf);
       // ななめ うえから おいかける カメラ。ちかづくほど ひくく かまえる
       const zf = cam.z, dist = 880 / zf, pitch = (60 - Math.min(1.7, zf - 1) * 13) * Math.PI / 180;
-      if (relayCam) g.setCam(relayCam.eye, relayCam.tgt, 0.42, 4, 6000);
+      if (relayCam) g.setCam(relayCam.eye, relayCam.tgt, 0.5, 4, 6000);
       else if (photo) g.setCam([GOAL_WX - 16, 34, CY + R_IN - 105], [GOAL_WX - 16, 12, CY + R_IN + 50], 0.5, 4, 6000);   // うちがわから ゴールラインを ま横に みる
       else g.setCam([cam.x, dist * Math.sin(pitch), cam.y + dist * Math.cos(pitch)], [cam.x, 0, cam.y], 0.62, 8, 6000);
       g.begin();
@@ -2009,9 +2010,9 @@
         [M.railO, g.rgb(th.rail)], [M.railI, g.rgb(th.rail)], ...(goalShown() ? [[M.goalW, [1, 1, 1]], [M.goalB, [0.13, 0.13, 0.13]]] : [])]);
       g.balls();
       // まんなかの いけ と かざり
-      g.ball(CX - 50, 0.2, CY + 8, 78, 0.8, 36, g.rgb(POND[key]), 0.5);
+      g.ball(PX, 0.2, PZ, 78, 0.8, 36, g.rgb(POND[key]), 0.5);
       flowers.forEach((f, k) => {
-        if (Math.hypot((f.x - CX + 50) / 84, (f.y - CY - 8) / 42) < 1 || (f.x > 328 && f.x < 472 && f.y < 209)) return;
+        if (Math.hypot((f.x - PX) / 84, (f.y - PZ) / 42) < 1 || (f.x > 328 && f.x < 572 && f.y < 349 && f.y > 240)) return;
         const col = key === 'turf' ? g.rgb(f.c) : key === 'space' ? (k % 3 ? [1, 1, 1] : [1, 0.89, 0.48]) : key === 'sea' ? [0.9, 0.98, 1] : g.rgb(PAL.candy[k % 4]);
         g.ball(f.x, key === 'sea' ? 3 + (t * 10 + k * 13) % 30 : 2, f.y, 2.2, 2.2, 2.2, col, 0.4);
       });
@@ -2154,7 +2155,7 @@
   });
   window.__intro = () => intro && { t: intro.t, idx: intro.idx };
 
-  const liveCv = document.createElement('canvas'); liveCv.width = 300; liveCv.height = 140; const liveCtx = liveCv.getContext('2d'); let liveN = 0, liveHas = false;
+  const liveCv = document.createElement('canvas'); liveCv.width = 330; liveCv.height = 144; const liveCtx = liveCv.getContext('2d'); let liveN = 0, liveHas = false;
   function draw() {
     const running = phase === 'race';
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -2163,17 +2164,17 @@
       // 3Dで けしきと うまを えがき、ばんごうや すなけむりは 2Dで かさねる
       // きょだい スクリーンの ちゅうけい えいぞう（2フレームに 1かい とりなおす）
       const liveOn = phase !== 'bet' && !(phase === 'race' && photoT > 0);
-      if (liveOn && (liveN++ % 2 === 0)) { S3.relay(clock, running); liveCtx.drawImage(S3.cv, 0, 70, W, 420, 0, 0, 300, 140); liveHas = true; }
+      if (liveOn && (liveN++ % 2 === 0)) { S3.relay(clock, running); liveCtx.drawImage(S3.cv, 0, 84, W, 392, 0, 0, 330, 144); liveHas = true; }
       const pts = S3.render(clock, running);
       ctx.drawImage(S3.cv, 0, 0, W, H);
       if (liveOn && liveHas) {
-        const a = S3.project(340, 68, 205), b = S3.project(460, 68, 205), c = S3.project(340, 12, 205), d = S3.project(460, 12, 205);
+        const a = S3.project(340, 108, 345), b = S3.project(560, 108, 345), c = S3.project(340, 12, 345), d = S3.project(560, 12, 345);
         if (a.w > 0 && b.w > 0 && c.w > 0 && d.w > 0) {
           const x0 = (a.x + c.x) / 2, x1 = (b.x + d.x) / 2, y0 = (a.y + b.y) / 2, y1 = (c.y + d.y) / 2, hh = y1 - y0;
           if (x1 > 0 && x0 < W && y1 > 0 && y0 < H && hh > 6) {
             ctx.drawImage(liveCv, x0, y0, x1 - x0, hh);
-            ctx.fillStyle = '#d6332c'; ctx.fillRect(x0 + hh * 0.05, y0 + hh * 0.06, hh * 0.44, hh * 0.19);
-            ctx.fillStyle = '#fff'; ctx.font = `bold ${(hh * 0.14).toFixed(1)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('● 中継', x0 + hh * 0.27, y0 + hh * 0.16);
+            ctx.fillStyle = '#d6332c'; ctx.fillRect(x0 + hh * 0.04, y0 + hh * 0.05, hh * 0.36, hh * 0.15);
+            ctx.fillStyle = '#fff'; ctx.font = `bold ${(hh * 0.11).toFixed(1)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('● 中継', x0 + hh * 0.22, y0 + hh * 0.13);
           }
         }
       }
