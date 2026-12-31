@@ -1,0 +1,1700 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ぱかぱかメダルレース</title>
+<style>
+  :root { --bg:#f4f1e8; --ink:#2b2a26; --card:#fffdf7; --line:#d9d2bf; --accent:#2f7d4f; --gold:#c8961e; }
+  * { box-sizing:border-box; }
+  body.calm { --bg:#f4eeea; --card:#fffaf8; --line:#e2d3cd; --accent:#a8627a; --gold:#a98545; }
+  body.calm .chip.on { background:#f6e3e8; }
+  .album { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:6px; }
+  .album div { border:2px solid var(--line); border-radius:8px; padding:6px 8px; background:#fff; font-weight:700; font-size:13px; }
+  .album div small { display:block; font-weight:400; color:#7a756a; }
+  .album div.unseen { opacity:.45; }
+  /* スマホむけ */
+  button, canvas { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+  #rlBtn { display:none; width:100%; margin-top:8px; padding:16px; font-size:20px; font-weight:700; color:#fff; background:#e0527c; border:none; border-radius:14px; }
+  #rlBtn.on { display:block; }
+  #turnHint { display:none; }
+  @media (max-width:760px) {
+    .wrap { padding:8px; }
+    h1 { font-size:18px; }
+    header { gap:6px; }
+    .pill { padding:4px 10px; font-size:14px; } .pill b { font-size:17px; }
+    .tgl { padding:5px 9px; font-size:13px; }
+    #msg { font-size:14px; }
+    .wrap { padding-bottom:130px; }
+    #betbar { position:fixed; left:0; right:0; bottom:0; z-index:5; margin:0; padding:6px 8px calc(6px + env(safe-area-inset-bottom)); gap:5px; background:var(--bg); border-top:2px solid var(--line); box-shadow:0 -4px 10px rgba(0,0,0,.1); }
+    #betbar > span:first-child { display:none; }
+    #betbar .chip { padding:7px 10px; font-size:14px; }
+    #betbar .tgl { padding:6px 7px; font-size:12px; }
+    #betbar #timer { font-size:14px; min-width:0; flex:1 1 auto; }
+    #betbar #go { padding:12px 18px; }
+    .cell { min-height:44px; }
+    #turnHint { display:block; font-size:12px; color:#6b675c; text-align:center; margin-top:4px; }
+  }
+  @media (orientation:landscape) and (max-height:520px) {
+    canvas { width:auto; max-width:100%; height:92vh; margin:0 auto; }
+    #turnHint { display:none; }
+  }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif; }
+  .wrap { max-width:940px; margin:0 auto; padding:12px; }
+  header { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-bottom:8px; }
+  h1 { font-size:22px; margin:0; flex:1 1 auto; }
+  .pill { background:var(--card); border:2px solid var(--line); border-radius:999px; padding:6px 14px; font-weight:700; font-size:16px; }
+  .pill b { font-size:20px; color:var(--gold); }
+  canvas { width:100%; height:auto; display:block; border-radius:12px; border:2px solid var(--line); background:#9ccf7a; }
+  #msg { min-height:44px; margin:8px 0; padding:8px 12px; background:var(--card); border:2px solid var(--line); border-radius:10px; font-size:16px; font-weight:700; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:8px 0; }
+  button { font:inherit; cursor:pointer; }
+  .chip { border:2px solid var(--line); background:var(--card); border-radius:999px; padding:8px 16px; font-weight:700; }
+  .chip.on { border-color:var(--accent); background:#dff0e3; }
+  .tgl { border:2px solid var(--line); background:var(--card); border-radius:999px; padding:6px 12px; font-weight:700; opacity:.55; }
+  #mybets { margin-top:8px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; min-height:48px; }
+  #mybets .ttl { font-weight:700; font-size:14px; margin-right:4px; }
+  .mb { display:inline-flex; gap:6px; align-items:center; border:2px solid var(--line); border-radius:999px; padding:4px 10px; background:#fff; font-weight:700; font-size:14px; }
+  .mb small { font-weight:400; color:#6b675c; }
+  .mb.hit { background:#ff9fc0; border-color:#e8477f; }
+  .mb.hit small { color:#7a2145; }
+  .mb.miss { opacity:.45; }
+  .mb .num { width:22px; height:22px; font-size:12px; }
+  .hrow { border:2px solid var(--line); border-radius:8px; padding:6px; background:#fff; }
+  .hinfo { display:flex; gap:8px; align-items:center; margin-bottom:4px; }
+  .hbtns { display:grid; grid-template-columns:1fr 1fr; gap:4px; }
+  .single .hbtns .cell { display:block; text-align:center; padding:4px 2px; font-size:12px; min-height:0; }
+  .single .nm small.pop { display:inline; margin-left:4px; }
+  #hist li { font-size:12px; }
+  .tgl.on { border-color:var(--accent); opacity:1; }
+  #ffBtn { margin-left:auto; }
+  #go { background:var(--accent); color:#fff; border:none; border-radius:10px; padding:10px 20px; font-weight:700; font-size:16px; }
+  #go:disabled, .cell:disabled, .chip:disabled { opacity:.5; cursor:default; }
+  #timer { font-weight:700; font-size:18px; min-width:5em; }
+  .cols { display:grid; grid-template-columns:1fr 2fr 1fr; gap:10px; }
+  @media (max-width:760px) { .cols { grid-template-columns:1fr; } }
+  .card { background:var(--card); border:2px solid var(--line); border-radius:12px; padding:10px; }
+  .card h2 { font-size:15px; margin:0 0 8px; }
+  .single { display:grid; gap:6px; }
+  .cell { position:relative; border:2px solid var(--line); background:#fff; border-radius:8px; padding:4px 2px; text-align:center; font-weight:700; font-size:14px; min-height:40px; width:100%; }
+  .cell.t2 { background:#fff3d6; } .cell.t3 { background:#ffe0ea; }
+  .cell.has { border-color:var(--accent); }
+  .cell .bet { display:block; font-size:12px; color:var(--accent); }
+  .single .cell { display:flex; align-items:center; gap:8px; padding:6px 8px; text-align:left; }
+  .num { display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:50%; color:#fff; font-size:14px; flex:none; }
+  .single .nm { flex:1; font-size:14px; } .single .nm small { display:block; font-weight:400; color:#6b675c; }
+  table { border-collapse:separate; border-spacing:4px; width:100%; table-layout:fixed; }
+  th { font-size:12px; font-weight:700; }
+  td { padding:0; }
+  .friends li { list-style:none; display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px dashed var(--line); font-size:14px; }
+  .friends ul { margin:0; padding:0; }
+  .note { font-size:12px; color:#6b675c; margin-top:8px; }
+  #bonus { position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; align-items:center; justify-content:center; padding:16px; }
+  #bonus .box { background:var(--card); border-radius:16px; padding:20px; text-align:center; max-width:420px; width:100%; }
+  #bonus .gifts { display:flex; gap:12px; justify-content:center; margin:16px 0; }
+  #bonus .gift { font-size:44px; background:#fff; border:2px solid var(--line); border-radius:12px; width:96px; height:96px; }
+  #bonus .gift span { display:block; font-size:16px; font-weight:700; }
+  #bonusClose { background:var(--accent); color:#fff; border:none; border-radius:10px; padding:10px 20px; font-weight:700; display:none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🐴 ぱかぱかメダルレース</h1>
+    <div class="pill">メダル <b id="medals">0</b> まい</div>
+    <div class="pill">ほし <span id="stars"></span></div>
+    <div class="pill">🏆 ジャックポット <b id="pot">0</b></div>
+    <button class="tgl on" id="sndBtn">🔊 おと</button>
+    <button class="tgl on" id="voiceBtn">🎤 じっきょう</button>
+    <button class="tgl" id="calmBtn">🌸 おちついた いろ</button>
+    <button class="tgl" id="slowBtn">☕ ゆったり</button>
+  </header>
+
+  <canvas id="cv" width="900" height="560"></canvas>
+  <div id="turnHint">📱 スマホを よこむきに すると レースが おおきく みえるよ</div>
+  <button id="rlBtn">🥕 ルーレットを とめる！</button>
+  <div id="mybets" class="card"></div>
+  <div id="msg"></div>
+
+  <div class="row" id="betbar">
+    <span>かけるまいすう：</span>
+    <button class="chip on" data-chip="1">1まい</button>
+    <button class="chip" data-chip="10">10まい</button>
+    <button class="chip" data-chip="0">けす</button>
+    <button class="tgl on" id="sameBtn">🔁 まえと おなじ</button>
+    <button class="tgl on" id="autoBtn">🎲 おまかせ</button>
+    <span id="timer"></span>
+    <button class="tgl" id="ffBtn">⏩ はやおくり</button>
+    <button id="go">スタート！</button>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <h2>1とうを えらぶ</h2>
+      <div class="note" style="margin:0 0 8px">たんしょう＝1ちゃく／ふくしょう＝2ちゃくまで</div>
+      <div class="single" id="single"></div>
+    </div>
+    <div class="card">
+      <h2>1ちゃくと 2ちゃくを じゅんばんに あてる</h2>
+      <table id="exacta"></table>
+      <div class="note">たて＝1ちゃく、よこ＝2ちゃく。ばいりつが たかいほど あたりにくいよ。</div>
+      <h2 style="margin-top:14px">2とうを えらぶ（じゅんばんは どちらでも）</h2>
+      <div class="note" style="margin:0 0 8px">うまれん＝2とうが 1ちゃくと 2ちゃく／ワイド＝2とうとも 3ちゃくまでに はいる</div>
+      <div class="single" id="pairs" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))"></div>
+    </div>
+    <div class="card friends">
+      <h2>いっしょに あそぶ なかま</h2>
+      <ul id="friends"></ul>
+      <h2 style="margin-top:12px">🎯 ミッション</h2>
+      <div class="note" id="rank" style="margin:0 0 6px"></div>
+      <ul id="missions"></ul>
+      <h2 style="margin-top:12px">⏱ コースレコード</h2>
+      <ul id="records"></ul>
+      <h2 style="margin-top:12px">さいきんの けっか</h2>
+      <ul id="hist"></ul>
+      <div class="note">ほしが 5こ たまると「たからばこチャンス」！<br>2れんたんの 50ばい いじょうを あてると ジャックポット！<br>5レースに 1かいは グランプリ（はいとう 1.2ばい）。<br>メダルは あそびようで、おかねには なりません。</div>
+    </div>
+  </div>
+</div>
+
+<div id="bonus">
+  <div class="box">
+    <h2>🎁 たからばこチャンス！</h2>
+    <p id="bonusText">すきな はこを 1つ えらんでね</p>
+    <div class="gifts" id="gifts"></div>
+    <button id="bonusClose">つぎの レースへ</button>
+  </div>
+</div>
+
+<div class="card" style="margin-top:10px">
+    <h2>🌸 うまアルバム</h2>
+    <div class="note" style="margin:0 0 8px">であった うまが ならぶよ。しょうかいの ときに うまを タップして なでると「なかよし」の ハートが ふえるよ。</div>
+    <div class="album" id="album"></div>
+  </div>
+<script>
+(() => {
+  'use strict';
+  const N = 6, RETURN_RATE = 0.85, BET_SECONDS = 60, MAX_BET = 99, STAR_GOAL = 5;
+  // ゼッケンの いろ（1〜6ばん で きまり）
+  const NUM_COLORS = ['#c0392b', '#2471a3', '#1e8449', '#b9770e', '#7d3c98', '#34495e'];
+  // けいろ
+  const COAT = {
+    kage:   { coat:'#8a5630', dark:'#5f3a1f', mane:'#2a1a12' },
+    ashi:   { coat:'#b9bec6', dark:'#8d939c', mane:'#5f6670' },
+    kuro:   { coat:'#463830', dark:'#2c221d', mane:'#17110e' },
+    tsuki:  { coat:'#e2b25f', dark:'#b98a3c', mane:'#fff1d2' },
+    kuri:   { coat:'#c4703a', dark:'#96512a', mane:'#f0d2a6' },
+    shiro:  { coat:'#f3eee4', dark:'#cfc6b6', mane:'#d9cebd' },
+    tochi:  { coat:'#6b4a36', dark:'#48301f', mane:'#3a2a20' },
+    kawara: { coat:'#d8c39a', dark:'#a89468', mane:'#3a2e24' },
+  };
+  // うまの なかまたち（まいレース ここから 6とう えらぶ）
+  // [なまえ, けいろ, はなすじ, とくいな ばば（t=しば d=ダート b=どちらも）, とくいな きょり]
+  const POOL = [
+    ['モカ', 'kage', 1, 't', 1600], ['ソラ', 'ashi', 0, 'b', 2100], ['ハヤテ', 'kuro', 1, 't', 1000], ['コムギ', 'tsuki', 0, 'd', 1600], ['ルリ', 'kuri', 1, 't', 2100], ['ポンズ', 'shiro', 0, 'd', 1000],
+    ['キナコ', 'kawara', 0, 'b', 1000], ['アズキ', 'tochi', 1, 'd', 2100], ['ミント', 'ashi', 1, 't', 1600], ['カカオ', 'kuro', 0, 'd', 1600], ['ユズ', 'tsuki', 1, 't', 1000], ['シラタマ', 'shiro', 0, 'b', 1600],
+    ['ゴマ', 'tochi', 0, 'd', 1000], ['マロン', 'kuri', 0, 't', 2100], ['スバル', 'kage', 0, 'b', 2100], ['ヒナタ', 'kawara', 1, 't', 1000], ['クルミ', 'kage', 1, 'd', 2100], ['ツバサ', 'kuri', 1, 'b', 1600],
+  ].map(([name, coat, blaze, surf, best]) => ({ name, surf, best, coat: { ...COAT[coat], blaze: !!blaze } }));
+  const aptS = (h, surface) => h.surf === 'b' ? 1 : h.surf === (surface === 'turf' ? 't' : 'd') ? 1.2 : 0.8;   // ばばの とくい・にがて
+  const aptD = (h, dist) => h.best === dist ? 1.2 : Math.abs(h.best - dist) > 700 ? 0.8 : 1;                   // きょりの とくい・にがて
+  const aptMark = m => m > 1 ? '◎' : m < 1 ? '△' : '○';
+  const HORSES = NUM_COLORS.map((color, i) => ({ ...POOL[i], color })); // いまの レースの 6とう
+  let lastNames = [];
+  // うまの しょうかい（レースの まえに 1とうずつ アップで うつす）
+  let intro = null;
+  const INTRO_SEC = 3.4;
+  const NICKS = ['そよかぜの ランナー', 'あさやけの スター', 'いなずま むすめ', 'のんびり おうじ', 'まけずぎらいの ちびっこ', 'みんなの アイドル', 'さいごに くる おとこ', 'にんじん だいすき', 'よぞらの ながれぼし'];
+  const TITLES = ['にんじんカップ', 'ひだまりステークス', 'ほしぞら きねん', 'わかばしょう', 'ゆうやけ ダービー', 'こもれび カップ', 'あおぞら きねん'];
+  // つくりものの せいせき（なまえから きまるので いつも おなじ）
+  function career(h) {
+    let k = 0; for (const ch of h.name) k = (k * 31 + ch.charCodeAt(0)) % 9973;
+    const st = stats[h.name] || { r: 0, w: 0 };
+    const runs = 12 + k % 24, wins = 2 + (k * 7) % Math.max(2, Math.floor(runs / 3)), man = wins * 1850 + (k % 9) * 640;
+    const prize = man >= 10000 ? `${Math.floor(man / 10000)}おく${man % 10000 ? (man % 10000) + 'まん' : ''}えん` : `${man}まんえん`;
+    return { runs: runs + st.r, wins: wins + st.w, here: st, prize, title: TITLES[k % TITLES.length], nick: NICKS[(k >> 2) % NICKS.length] };
+  }
+  // ちょうし（かちやすさに きく）
+  const CONDS = [
+    { label:'ぜっこうちょう', icon:'🔥', mult:1.6,  color:'#d63a2f', chance:0.15 },
+    { label:'こうちょう',     icon:'😊', mult:1.25, color:'#d07a12', chance:0.30 },
+    { label:'ふつう',         icon:'🙂', mult:1,    color:'#4f7a52', chance:0.35 },
+    { label:'いまいち',       icon:'😪', mult:0.7,  color:'#4f74a8', chance:0.20 },
+  ];
+  const STYLES = [
+    // body = からだの おおきさ [ながさ, ふとさ]。short/long/dirt = きょりや ダートでの とくい・にがて
+    { label:'にげ',     exp:0.80, body:[0.80, 0.80], short:1.25, long:0.80, dirt:1.10 },  // ちいさい
+    { label:'せんこう', exp:0.93, body:[1.08, 0.90], short:1.10, long:0.95, dirt:1.15 },  // すらっと
+    { label:'さし',     exp:1.10, body:[1.00, 1.00], short:0.95, long:1.10, dirt:0.90 },  // ふつう
+    { label:'おいこみ', exp:1.28, body:[1.06, 1.30], short:0.80, long:1.25, dirt:0.95 },  // ふとい
+  ];
+  const DISTS = [1000, 1600, 2100], LAP_M = 1200; // コース 1しゅう＝1200m
+  // vol = あれぐあい（おおきいほど にんきどおり、ちいさいほど あれる）
+  const WEATHERS = [
+    { key:'sun',   label:'はれ',   icon:'☀️', chance:0.45, vol:1.35, tip:'はれは にんきの うまが かちやすい。' },
+    { key:'cloud', label:'くもり', icon:'☁️', chance:0.25, vol:0.90, tip:'くもりは すこし たかい ばいりつが でやすい。' },
+    { key:'rain',  label:'あめ',   icon:'🌧️', chance:0.22, vol:0.50, tip:'あめは あれやすい！ にんきの ない うまにも チャンス。' },
+    { key:'snow',  label:'ゆき',   icon:'❄️', chance:0.08, vol:0.25, tip:'ゆきは なにが おこるか わからない！' },
+  ];
+  // ぶたい（はいけい）。レースごとに かわる
+  const THEMES = [
+    { key:'turf',  label:'けいばじょう',  icon:'🏟️', chance:0.4, bg:'#3d8a44', apron:'#efe9da', turf:'#78c861', dirt:'#c9a26a', infield:'#4c9d49', rail:'#ffffff', stand:['#8c8577', '#d9d3c5'] },
+    { key:'space', label:'うちゅう',      icon:'🚀', chance:0.2, bg:'#0b1030', apron:'#39407f', turf:'#5d63cf', dirt:'#9b968d', infield:'#161b4a', rail:'#9fe8ff', stand:['#2a2f66', '#474d94'] },
+    { key:'sea',   label:'うみの そこ',   icon:'🐠', chance:0.2, bg:'#0d5c8a', apron:'#bfe9f5', turf:'#3fae8e', dirt:'#e2cf9a', infield:'#127aa8', rail:'#e8fbff', stand:['#0a4a70', '#2f8fb8'] },
+    { key:'candy', label:'おかしの くに', icon:'🍭', chance:0.2, bg:'#ffd9ec', apron:'#ffffff', turf:'#9be3c0', dirt:'#a9714b', infield:'#fff1c9', rail:'#ff7fb0', stand:['#e08ab4', '#fff5fa'] },
+  ];
+  const FRIENDS = [{ name:'ぽんた', medals:100 }, { name:'みーこ', medals:100 }, { name:'たろう', medals:100 }];
+
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+
+  let medals = 100, stars = 0, pot = 200, raceNo = 0, stats = {};
+  try {
+    const s = JSON.parse(localStorage.getItem('pakapaka') || 'null');
+    if (s && Number.isFinite(s.medals)) { medals = s.medals; stars = s.stars || 0; pot = s.pot || 200; raceNo = s.raceNo || 0; stats = s.stats || {}; }
+  } catch (e) {}
+  const save = () => { try { localStorage.setItem('pakapaka', JSON.stringify({ medals, stars, pot, raceNo, stats })); } catch (e) {} };
+
+  let phase = 'bet', chip = 1, race = null, timeLeft = BET_SECONDS, raceT = 0, lastTs = 0;
+  let single, exacta, placeB, quin, wide, ff = false;
+  // ---- やりこみ：れんしょう・コースレコード・よそうランク・ミッション ----
+  let streak = {}, records = {}, xp = 0, missions = [], lastBet = null, bond = {}, seen = {}, noLimit = false;
+  const hearts = [];   // なでた ときに うかぶ ハート
+  const ROUGH = ['rain', 'snow', 'meteor', 'bubble', 'sweets'];
+  const MISSIONS = [
+    { id: 'tan',   text: 'たんしょうを あてる',            reward: 10, test: c => single[c.a] > 0 },
+    { id: 'fuku',  text: 'ふくしょうを あてる',            reward: 5,  test: c => placeB[c.a] > 0 || placeB[c.b] > 0 },
+    { id: 'ren',   text: '2れんたんを あてる',             reward: 30, test: c => exacta[c.a][c.b] > 0 },
+    { id: 'big',   text: '10ばい いじょうを あてる',       reward: 40, test: c => (single[c.a] && race.oddsS[c.a] >= 10) || (exacta[c.a][c.b] && race.oddsE[c.a][c.b] >= 10) || (placeB[c.a] && race.oddsP[c.a] >= 10) || (placeB[c.b] && race.oddsP[c.b] >= 10) },
+    { id: 'carrot', text: 'にんじんを あげる',             reward: 10, test: () => race.boost && race.boost.some(v => v > 0) },
+    { id: 'rough', text: 'あれる てんきの ひに あてる',    reward: 20, test: c => c.win > 0 && ROUGH.includes(race.weather.key) },
+    { id: 'bet30', text: '30まい いじょう かける',         reward: 8,  test: c => c.bet >= 30 },
+    { id: 'dirt',  text: 'ダートの レースで あてる',       reward: 15, test: c => c.win > 0 && race.surface === 'dirt' },
+    { id: 'gp',    text: 'グランプリで あてる',            reward: 30, test: c => c.win > 0 && race.gp },
+    { id: 'pair',  text: 'うまれんか ワイドを あてる',     reward: 15, test: c => c.pairHit },
+  ];
+  const RANKS = [[0, 'みならい'], [3, 'かけだし よそうや'], [8, 'なかなかの よそうや'], [15, 'めきき'], [30, 'よそうの たつじん'], [60, 'でんせつの よそうや']];
+  try { const e = JSON.parse(localStorage.getItem('pakapaka_more') || '{}'); streak = e.streak || {}; records = e.records || {}; xp = e.xp || 0; bond = e.bond || {}; seen = e.seen || {}; missions = (e.missions || []).filter(id => MISSIONS.some(m => m.id === id)); } catch (e) {}
+  const saveMore = () => { try { localStorage.setItem('pakapaka_more', JSON.stringify({ streak, records, xp, missions, bond, seen })); } catch (e) {} };
+  function fillMissions() { while (missions.length < 3) { const rest = MISSIONS.filter(m => !missions.includes(m.id)); missions.push(rest[Math.floor(Math.random() * rest.length)].id); } }
+  fillMissions();
+  const fmtTime = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
+  function renderMore() {
+    const k = RANKS.filter(r => xp >= r[0]).length - 1, nx = RANKS[k + 1];
+    $('rank').textContent = `よそうランク：${RANKS[k][1]}（あたり ${xp}かい${nx ? `・つぎまで あと ${nx[0] - xp}かい` : ''}）`;
+    const ml = $('missions'); ml.textContent = '';
+    missions.forEach(id => { const m = MISSIONS.find(x => x.id === id), li = document.createElement('li'); li.textContent = `${m.text}　→ ${m.reward}まい`; ml.appendChild(li); });
+    const al = $('album'); al.textContent = '';
+    POOL.forEach(h => {
+      const d = document.createElement('div'), lv = Math.min(5, Math.floor((bond[h.name] || 0) / 4)), st = stats[h.name] || { r: 0, w: 0 };
+      if (!seen[h.name]) { d.className = 'unseen'; d.innerHTML = '？？？<small>まだ であっていない</small>'; }
+      else d.innerHTML = `${h.name} <span style="color:#e0527c">${'♥'.repeat(lv)}${'♡'.repeat(5 - lv)}</span><small>${st.r}せん ${st.w}しょう${(streak[h.name] || 0) >= 2 ? '・🔥れんしょうちゅう' : ''}</small>`;
+      al.appendChild(d);
+    });
+    const rl = $('records'); rl.textContent = '';
+    const keys = Object.keys(records).sort();
+    if (!keys.length) { const li = document.createElement('li'); li.textContent = 'まだ きろくが ないよ'; rl.appendChild(li); }
+    keys.forEach(kk => { const r = records[kk], li = document.createElement('li'); li.textContent = `${kk.startsWith('dirt') ? 'ダート' : 'しば'}${kk.replace(/\D/g, '')}m　${fmtTime(r.t)}　${r.name}`; rl.appendChild(li); });
+  }
+  const history = [];
+
+  const rand = () => Math.random();
+  const randn = () => { let u = 0, v = 0; while (!u) u = rand(); while (!v) v = rand(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const clampOdds = o => Math.min(999, Math.max(1.1, o));
+  const fmtOdds = o => o >= 100 ? String(Math.floor(o)) : (Math.floor(o * 10) / 10).toFixed(1);
+  const tier = o => o >= 100 ? ' t3' : o >= 10 ? ' t2' : '';
+  const setMsg = t => { $('msg').textContent = t; };
+
+  function newRace() {
+    // うまを いれかえる（まえの レースと おなじ かおぶれに ならないように 半分いじょう かえる）
+    const fresh = POOL.filter(h => !lastNames.includes(h.name)).sort(() => rand() - 0.5);
+    const back = POOL.filter(h => lastNames.includes(h.name)).sort(() => rand() - 0.5);
+    const picked = fresh.slice(0, 4).concat(back.slice(0, 2), fresh.slice(4)).slice(0, N).sort(() => rand() - 0.5);
+    picked.forEach((h, i) => { HORSES[i] = { ...h, color: NUM_COLORS[i] }; });
+    lastNames = picked.map(h => h.name);
+    const cond = HORSES.map(() => { let r = rand(), k = 0; while (k < CONDS.length - 1 && (r -= CONDS[k].chance) > 0) k++; return CONDS[k]; });
+    raceNo++;
+    const gp = raceNo % 5 === 0;                                   // 5レースに 1かい グランプリ
+    const dist = DISTS[Math.floor(rand() * DISTS.length)];
+    let wr = rand(), wk = 0; while (wk < WEATHERS.length - 1 && (wr -= WEATHERS[wk].chance) > 0) wk++;
+    // ためし用：sessionStorage の w（sun / cloud / rain / snow）と s（turf / dirt）で きめられる
+    let fw = null, fs = null, ft = null;
+    try { fw = sessionStorage.getItem('w'); fs = sessionStorage.getItem('s'); ft = sessionStorage.getItem('t'); } catch (e) {}
+    let weather = WEATHERS.find(x => x.key === fw) || WEATHERS[wk];
+    const surface = fs === 'turf' || fs === 'dirt' ? fs : rand() < 0.35 ? 'dirt' : 'turf';
+    let tr = rand(), tk = 0; while (tk < THEMES.length - 1 && (tr -= THEMES[tk].chance) > 0) tk++;
+    const theme = THEMES.find(x => x.key === ft) || THEMES[tk];   // ためし用：sessionStorage の t（turf / space / sea / candy）
+    // うちゅうでは あめの かわりに りゅうせいぐん（あれやすさは あめと おなじ）
+    if (theme.key === 'space' && weather.key === 'rain') weather = { ...weather, key: 'meteor', label: 'りゅうせいぐん', icon: '☄️', tip: 'りゅうせいぐんの ひは あれやすい！ にんきの ない うまにも チャンス。' };
+    // うみの そこでは あわ、おかしの くにでは おかしの あめ
+    if (theme.key === 'sea' && weather.key === 'rain') weather = { ...weather, key: 'bubble', label: 'あわあわ', icon: '🫧', tip: 'あわが いっぱいの ひは あれやすい！ にんきの ない うまにも チャンス。' };
+    if (theme.key === 'candy' && weather.key === 'rain') weather = { ...weather, key: 'sweets', label: 'おかしの あめ', icon: '🍬', tip: 'おかしが ふる ひは あれやすい！ にんきの ない うまにも チャンス。' };
+    const style = HORSES.map(() => STYLES[Math.floor(rand() * STYLES.length)]);
+    // ふとい「おいこみ」は 2とうまで（6とうが よこに ならんでも かさならない はばに する）
+    style.forEach((st, i) => { if (st === STYLES[3] && style.slice(0, i).filter(x => x === STYLES[3]).length >= 2) style[i] = STYLES[Math.floor(rand() * 3)]; });
+    const w = HORSES.map((h, i) => {
+      let x = Math.exp(randn() * 0.45) * cond[i].mult * aptS(h, surface) * aptD(h, dist);
+      if (dist === 1000) x *= style[i].short;
+      if (dist === 2100) x *= style[i].long;
+      if (surface === 'dirt') x *= style[i].dirt;
+      return Math.pow(x, weather.vol);                             // てんきで あれぐあいが かわる
+    });
+    const sum = w.reduce((a, b) => a + b, 0);
+    const p = w.map(x => x / sum);
+    const rank = p.map((x, i) => i).sort((a, b) => p[b] - p[a]);
+    const mark = Array(N).fill(''), pop = Array(N);
+    mark[rank[0]] = '◎'; mark[rank[1]] = '○'; mark[rank[2]] = '▲';
+    rank.forEach((h, k) => { pop[h] = k + 1; });
+    const rr = RETURN_RATE * (gp ? 1.2 : 1);
+    const oddsS = p.map(x => clampOdds(rr / x));
+    const oddsE = p.map((pi, i) => p.map((pj, j) => i === j ? 0 : clampOdds(rr / (pi * pj / (1 - pi)))));
+    const oddsP = p.map((pi, i) => clampOdds(rr / (pi + p.reduce((a, pj, j) => j === i ? a : a + pj * pi / (1 - pj), 0))));   // 2ちゃくまでに はいる
+    const Lw = PERIM * dist / LAP_M; // はしる きょり（がめんの なかの ながさ）
+    race = { p, mark, pop, cond, oddsS, oddsE, oddsP, style, dist, weather, surface, theme, gp, Lw, spurtAt: 1 - 310 / Lw, cornerAt: 1 - 650 / Lw, duelAt: 1 - 110 / Lw, order: null, T: null, cheer: -1, late: -1, photo: false, jp: 0 };
+    // うまれん（1・2ちゃくの くみあわせ）と ワイド（2とうとも 3ちゃくまで）の ばいりつ
+    const pE = (i, j) => p[i] * p[j] / (1 - p[i]), pw = Array.from({ length: N }, () => Array(N).fill(0));
+    for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) for (let z = 0; z < N; z++) {
+      if (x === y || y === z || x === z) continue;
+      const pr = p[x] * p[y] / (1 - p[x]) * p[z] / (1 - p[x] - p[y]);
+      [[x, y], [x, z], [y, z]].forEach(([m, n]) => { pw[Math.min(m, n)][Math.max(m, n)] += pr; });
+    }
+    race.oddsQ = p.map((_, i) => p.map((_, j) => i < j ? clampOdds(rr / (pE(i, j) + pE(j, i))) : 0));
+    race.oddsW = p.map((_, i) => p.map((_, j) => i < j ? clampOdds(rr / pw[i][j]) : 0));
+    placeB = Array(N).fill(0);
+    single = Array(N).fill(0);
+    exacta = Array.from({ length: N }, () => Array(N).fill(0));
+    quin = Array.from({ length: N }, () => Array(N).fill(0)); wide = Array.from({ length: N }, () => Array(N).fill(0));   // うまれん・ワイド（i < j の ますだけ つかう）
+    phase = 'bet'; timeLeft = BET_SECONDS; raceT = 0;
+    const tipH = rand() < 0.6 ? rank[1 + Math.floor(rand() * 2)] : Math.floor(rand() * N);   // よそうや：6わりは 2〜3ばんめに つよい うまを いう
+    const tipster = ` 🔮よそうやの ひとこと：「${tipH + 1}ばん ${HORSES[tipH].name}が くるかも！」（あたるとは かぎらないよ）`;
+    if (medals <= 0) { medals = 30; save(); setMsg('メダルが なくなったので 30まい プレゼント！ すきな うまに かけてね。'); }
+    else {
+      const dtip = dist === 1000 ? 'みじかい レースは ちいさい「にげ」が ゆうり。' : dist === 2100 ? 'ながい レースは ふとい「おいこみ」が ゆうり。' : '';
+      const stip = surface === 'dirt' ? 'ダートは まえに いく「にげ」「せんこう」が ゆうり。' : '';
+      setMsg(`だい${raceNo}レース${gp ? '【👑グランプリ・はいとう 1.2ばい】' : ''}：ばしょは ${theme.icon}${theme.label}、${surface === 'dirt' ? 'ダート' : 'しば'}${dist}m、てんきは ${weather.icon}${weather.label}。${weather.tip}${dtip}${stip}${tipster}`);
+    }
+    HORSES.forEach(h => { seen[h.name] = true; }); saveMore();
+    intro = { t: -2.2, idx: -1 };   // さいしょの じっきょうの あとに しょうかいを はじめる
+    renderAll();
+  }
+
+  function totalBet() { return single.reduce((a, b) => a + b, 0) + placeB.reduce((a, b) => a + b, 0) + exacta.flat().reduce((a, b) => a + b, 0) + quin.flat().reduce((a, b) => a + b, 0) + wide.flat().reduce((a, b) => a + b, 0); }
+
+  function place(get, set) {
+    if (phase !== 'bet') return;
+    const cur = get();
+    if (chip === 0) { medals += cur; set(0); if (cur) Snd.bet(0); }
+    else {
+      const add = Math.min(chip, MAX_BET - cur, medals);
+      if (add <= 0) { setMsg(medals <= 0 ? 'メダルが たりないよ。' : '1つの ますには 99まい まで。'); return; }
+      medals -= add; set(cur + add); Snd.bet(chip);
+    }
+    renderAll();
+  }
+
+  function renderAll() {
+    $('medals').textContent = medals;
+    $('stars').textContent = '★'.repeat(stars) + '☆'.repeat(Math.max(0, STAR_GOAL - stars));
+    const dis = phase !== 'bet';
+    $('go').disabled = dis;
+    document.querySelectorAll('.chip').forEach(b => { b.disabled = dis; b.classList.toggle('on', Number(b.dataset.chip) === chip); });
+
+    $('pot').textContent = pot; renderMore();
+    const sg = $('single'); sg.textContent = '';
+    HORSES.forEach((h, i) => {
+      const st = stats[h.name] || { r: 0, w: 0 }, row = document.createElement('div');
+      row.className = 'hrow';
+      row.innerHTML = `<div class="hinfo"><span class="num" style="background:${h.color}">${i + 1}</span>` +
+        `<span class="nm">${race.mark[i]} ${h.name}<small class="pop">${race.pop[i]}ばんにんき</small>` +
+        `<small>${race.style[i].label}・<b style="color:${race.cond[i].color}">${race.cond[i].icon}${race.cond[i].label}</b></small>` +
+        `<small>ばば${aptMark(aptS(h, race.surface))} きょり${aptMark(aptD(h, race.dist))}・${st.r}せん${st.w}しょう${(streak[h.name] || 0) >= 2 ? ` 🔥${streak[h.name]}れんしょうちゅう` : ''}</small></span></div>`;
+      const btns = document.createElement('div'); btns.className = 'hbtns';
+      [['たんしょう', race.oddsS, single], ['ふくしょう', race.oddsP, placeB]].forEach(([label, odds, arr]) => {
+        const b = document.createElement('button');
+        b.className = 'cell' + tier(odds[i]) + (arr[i] ? ' has' : ''); b.disabled = dis;
+        b.innerHTML = `${label} ${fmtOdds(odds[i])}ばい<span class="bet">${arr[i] ? arr[i] + 'まい' : '　'}</span>`;
+        b.onclick = () => place(() => arr[i], v => { arr[i] = v; });
+        btns.appendChild(b);
+      });
+      row.appendChild(btns); sg.appendChild(row);
+    });
+
+    const tb = $('exacta'); tb.textContent = '';
+    const head = tb.insertRow();
+    head.appendChild(document.createElement('th')).textContent = '1＼2';
+    HORSES.forEach((h, j) => { const th = document.createElement('th'); th.innerHTML = `<span class="num" style="background:${h.color}">${j + 1}</span>`; head.appendChild(th); });
+    HORSES.forEach((h, i) => {
+      const tr = tb.insertRow();
+      const th = document.createElement('th'); th.innerHTML = `<span class="num" style="background:${h.color}">${i + 1}</span>`; tr.appendChild(th);
+      for (let j = 0; j < N; j++) {
+        const td = tr.insertCell();
+        if (i === j) continue;
+        const o = race.oddsE[i][j], b = document.createElement('button');
+        b.className = 'cell' + tier(o) + (exacta[i][j] ? ' has' : ''); b.disabled = dis;
+        b.innerHTML = `${fmtOdds(o)}<span class="bet">${exacta[i][j] ? exacta[i][j] + 'まい' : '　'}</span>`;
+        b.setAttribute('aria-label', `${i + 1}ばんが1ちゃく、${j + 1}ばんが2ちゃく`);
+        b.onclick = () => place(() => exacta[i][j], v => { exacta[i][j] = v; });
+        td.appendChild(b);
+      }
+    });
+
+    const pr = $('pairs'); pr.textContent = '';
+    for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
+      const row = document.createElement('div'); row.className = 'hrow';
+      row.innerHTML = `<div class="hinfo" style="margin-bottom:4px"><span class="num" style="background:${HORSES[i].color}">${i + 1}</span> と <span class="num" style="background:${HORSES[j].color}">${j + 1}</span></div>`;
+      const btns = document.createElement('div'); btns.className = 'hbtns';
+      [['うまれん', race.oddsQ, quin], ['ワイド', race.oddsW, wide]].forEach(([label, odds, arr]) => {
+        const b = document.createElement('button');
+        b.className = 'cell' + tier(odds[i][j]) + (arr[i][j] ? ' has' : ''); b.disabled = dis;
+        b.innerHTML = `${label} ${fmtOdds(odds[i][j])}<span class="bet">${arr[i][j] ? arr[i][j] + 'まい' : '　'}</span>`;
+        b.setAttribute('aria-label', `${label} ${i + 1}ばんと ${j + 1}ばん`);
+        b.onclick = () => place(() => arr[i][j], v => { arr[i][j] = v; });
+        btns.appendChild(b);
+      });
+      row.appendChild(btns); pr.appendChild(row);
+    }
+
+    renderMyBets();
+
+    const hl = $('hist'); hl.textContent = '';
+    if (!history.length) hl.innerHTML = '<li><span>まだ ないよ</span></li>';
+    history.forEach(x => { const li = document.createElement('li'); li.innerHTML = `<span>${x.label}</span><b>${x.win ? '+' + x.win : ''}</b>`; hl.appendChild(li); });
+    const fl = $('friends'); fl.textContent = '';
+    FRIENDS.forEach(f => { const li = document.createElement('li'); li.innerHTML = `<span>${f.name}${f.note ? ' ' + f.note : ''}</span><b>${f.medals}まい</b>`; fl.appendChild(li); });
+  }
+
+  // じぶんの かけた ところ（いま あたっている ところは ピンク。レースちゅうも かわる）
+  function renderMyBets() {
+    const mb = $('mybets'), done = phase === 'result' && race.order, items = [];
+    const top = done ? race.order : (phase === 'race' && race.T && raceT > 1) ? ranking() : null;   // スタート ちょくごは まだ つけない
+    const numHtml = i => `<span class="num" style="background:${HORSES[i].color}">${i + 1}</span>`;
+    HORSES.forEach((h, i) => { if (single[i]) items.push({ html: `1ちゃく ${numHtml(i)} ${h.name}`, n: single[i], o: race.oddsS[i], hit: top && top[0] === i }); });
+    HORSES.forEach((h, i) => { if (placeB[i]) items.push({ html: `2ちゃくまで ${numHtml(i)} ${h.name}`, n: placeB[i], o: race.oddsP[i], hit: top && (top[0] === i || top[1] === i) }); });
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (exacta[i][j])
+      items.push({ html: `${numHtml(i)}→${numHtml(j)}`, n: exacta[i][j], o: race.oddsE[i][j], hit: top && top[0] === i && top[1] === j });
+    for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
+      if (quin[i][j]) items.push({ html: `うまれん ${numHtml(i)}${numHtml(j)}`, n: quin[i][j], o: race.oddsQ[i][j], hit: top && [top[0], top[1]].includes(i) && [top[0], top[1]].includes(j) });
+      if (wide[i][j]) items.push({ html: `ワイド ${numHtml(i)}${numHtml(j)}`, n: wide[i][j], o: race.oddsW[i][j], hit: top && top.slice(0, 3).includes(i) && top.slice(0, 3).includes(j) });
+    }
+    mb.innerHTML = '<span class="ttl">じぶんの かけた ところ</span>' + (items.length ? '' : '<small>まだ かけていないよ</small>');
+    items.forEach(it => {
+      const d = document.createElement('span');
+      d.className = 'mb' + (it.hit ? ' hit' : done ? ' miss' : '');
+      d.innerHTML = `${it.html} <b>${it.n}まい</b> <small>×${fmtOdds(it.o)}</small>` + (it.hit ? ` <b>${done ? '' : 'いま あたり！ '}🪙 +${Math.floor(it.n * it.o)}まい</b>` : '');
+      mb.appendChild(d);
+    });
+  }
+
+  // おうえんしている うま（たんしょう・ふくしょう・2れんたんの 1ちゃくに かけた うま）
+  function myHorses() { const m = []; for (let i = 0; i < N; i++) if (single[i] || placeB[i] || exacta[i].some(Boolean) || quin[i].some(Boolean) || wide[i].some(Boolean) || quin.some(r => r[i]) || wide.some(r => r[i])) m.push(i); return m; }
+
+  function startRace() {
+    intro = null;
+    if (phase !== 'bet') return;
+    phase = 'race'; raceT = 0;
+    if (totalBet()) lastBet = { s: single.slice(), p: placeB.slice(), e: exacta.map(r => r.slice()), q: quin.map(r => r.slice()), w: wide.map(r => r.slice()) };
+    const w = race.p.slice();
+    RL.spins = Math.min(RL_MAX, Math.floor(totalBet() / RL_PER));   // 30まい かけるごとに ルーレット 1かい
+    let text = RL.spins ? `ゲートが ひらいた！ にんじんルーレットが ${RL.spins}かい でるよ。みどりで とめてね！` : `ゲートが ひらいた！ がんばれ〜！（${RL_PER}まい いじょう かけると にんじんルーレットが できるよ）`;
+    // ちゃくじゅんを きめる（つよい うまほど まえに きやすい）
+    const left = HORSES.map((_, i) => i), order = [];
+    while (left.length) {
+      let r = rand() * left.reduce((a, i) => a + w[i], 0), k = 0;
+      while (k < left.length - 1 && (r -= w[left[k]]) > 0) k++;
+      order.push(left.splice(k, 1)[0]);
+    }
+    race.order = order;
+    race.T = Array(N);
+    let t = 19 * race.dist / LAP_M;
+    order.forEach((h, r) => { race.T[h] = t; t += 0.25 + rand() * 0.45; });
+    race.phaseOff = HORSES.map(() => rand() * 6);
+    race.T0 = race.T.slice(); race.boost = Array(N).fill(0); race.boostCur = Array(N).fill(0); race.carrotAt = -99;   // にんじんで ちぢむ タイム
+    race.photo = race.T[order[1]] - race.T[order[0]] < 0.33;       // きわどい ゴールは しゃしんはんてい
+    // でおくれ：にんきなのに まけた うまが いたら、スタートで おくれた ことに する
+    const flop = order.slice(3).filter(h => race.pop[h] <= 2);
+    race.late = flop.length && rand() < 0.7 ? flop[0] : rand() < 0.12 ? order[N - 1] : -1;
+    // なかまも かける
+    FRIENDS.forEach(f => {
+      if (f.medals <= 0) f.medals = 50;
+      let r = rand(), pick = 0;
+      while (pick < N - 1 && (r -= race.p[pick]) > 0) pick++;
+      f.pick = pick; f.bet = Math.min(f.medals, 1 + Math.floor(rand() * 10)); f.medals -= f.bet;
+      f.note = `→ ${pick + 1}ばんに ${f.bet}まい`;
+    });
+    setMsg(text);
+    renderAll();
+    window.scrollTo(0, cv.getBoundingClientRect().top + window.scrollY - 8); // レースが みえる ところへ もどす
+  }
+
+  function settle() {
+    phase = 'result';
+    const [a, b] = race.order;
+    const bet = totalBet();
+    let win = Math.floor(single[a] * race.oddsS[a]) + Math.floor(exacta[a][b] * race.oddsE[a][b]) +
+      Math.floor(placeB[a] * race.oddsP[a]) + Math.floor(placeB[b] * race.oddsP[b]);
+    const c3 = race.order[2], pk = (m, n) => [Math.min(m, n), Math.max(m, n)];
+    let pairWin = Math.floor(quin[pk(a, b)[0]][pk(a, b)[1]] * race.oddsQ[pk(a, b)[0]][pk(a, b)[1]]);
+    [[a, b], [a, c3], [b, c3]].forEach(([m, n]) => { const [lo, hi] = pk(m, n); pairWin += Math.floor(wide[lo][hi] * race.oddsW[lo][hi]); });
+    win += pairWin;
+    // ジャックポット：かけた ぶんの 1わりが たまる。2れんたんの 50ばい いじょうを あてると ぜんぶ もらえる
+    pot += 3 + Math.floor(bet * 0.1);
+    let jp = 0;
+    if (exacta[a][b] && race.oddsE[a][b] >= 50) { jp = pot; pot = 200; }
+    win += jp; race.jp = jp;
+    medals += win; race.win = win;
+    HORSES.forEach((h, i) => { const st = stats[h.name] || (stats[h.name] = { r: 0, w: 0 }); st.r++; if (i === a) st.w++; });
+    history.unshift({ label: `${raceNo}R ${race.weather.icon}${race.surface === 'dirt' ? 'ダ' : 'しば'}${race.dist} ${a + 1}→${b + 1}（${fmtOdds(race.oddsE[a][b])}ばい）`, win });
+    if (history.length > 5) history.length = 5;
+    FRIENDS.forEach(f => {
+      if (f.pick === a) { const g = Math.floor(f.bet * race.oddsS[a]); f.medals += g; f.note = `🎉 +${g}まい`; }
+      else f.note = 'ざんねん';
+    });
+    let text = `1ちゃく ${a + 1}ばん ${HORSES[a].name}、2ちゃく ${b + 1}ばん ${HORSES[b].name}！ `;
+    if (!bet) text += 'こんどは かけて みてね。';
+    else if (jp) text += `🏆 ジャックポット！ あわせて ${win}まい ゲット！`;
+    else if (win) text += `🪙 あたり！ ${win}まい ゲット！`;
+    else text += 'ざんねん、はずれ。つぎは あたるかも！';
+    // タイムと ちゃくさ、コースレコード
+    const tsec = race.T[a] * 3.8, len = (race.T[b] - race.T[a]) * 6;   // ちゃくさ（ばしん）
+    const margin = len < 0.12 ? 'ハナ' : len < 0.3 ? 'あたま' : len < 0.6 ? 'クビ' : len < 0.9 ? 'はんばしん' : len > 10 ? 'おおさ' : `${Math.round(len)}ばしん`;
+    const rk = race.surface + race.dist, old = records[rk];
+    text += ` ⏱タイム ${fmtTime(tsec)}（ちゃくさ ${margin}）`;
+    if (!old || tsec < old.t) { records[rk] = { t: tsec, name: HORSES[a].name }; if (old) text += '🏅コースレコード こうしん！'; }
+    // れんしょう
+    HORSES.forEach((h, i) => { streak[h.name] = i === a ? (streak[h.name] || 0) + 1 : 0; });
+    if (streak[HORSES[a].name] >= 2) text += ` 🔥${HORSES[a].name} ${streak[HORSES[a].name]}れんしょう！`;
+    // よそうランク と ミッション
+    if (win > 0) xp++;
+    const mc = { a, b, bet, win, pairHit: pairWin > 0 };
+    missions.slice().forEach(id => {
+      const m = MISSIONS.find(x => x.id === id);
+      if (bet && m.test(mc)) { medals += m.reward; text += ` 🎯ミッション たっせい「${m.text}」+${m.reward}まい！`; missions.splice(missions.indexOf(id), 1); }
+    });
+    fillMissions(); saveMore();
+    if (bet) stars++;
+    if (bet) Snd.result(win > 0);
+    if (jp) Snd.prize();
+    if (race.photo) say(`しゃしんはんていの けっか、かったのは ${nmK(a)}！`, `写真判定の結果、勝ったのは、${nmS(a)}！`);
+    save(); setMsg(text); renderAll();
+    setTimeout(() => { if (stars >= STAR_GOAL) openBonus(); else newRace(); }, 4500);
+  }
+
+  function openBonus() {
+    stars = 0; save();
+    const prizes = [10, 20, 50].sort(() => rand() - 0.5);
+    if (rand() < 0.5) prizes[prizes.indexOf(50)] = 30;
+    const g = $('gifts'); g.textContent = '';
+    $('bonusText').textContent = 'すきな はこを 1つ えらんでね';
+    $('bonusClose').style.display = 'none';
+    prizes.forEach((p, i) => {
+      const b = document.createElement('button'); b.className = 'gift'; b.textContent = '🎁';
+      b.setAttribute('aria-label', `はこ ${i + 1}`);
+      b.onclick = () => {
+        g.querySelectorAll('button').forEach((x, k) => { x.disabled = true; x.innerHTML = `${k === i ? '✨' : '・'}<span>${prizes[k]}まい</span>`; });
+        medals += p; save(); Snd.prize();
+        $('bonusText').textContent = `${p}まい ゲット！ おめでとう！`;
+        $('bonusClose').style.display = 'inline-block';
+        renderAll();
+      };
+      g.appendChild(b);
+    });
+    $('bonus').style.display = 'flex'; Snd.bonus();
+  }
+  $('bonusClose').onclick = () => { $('bonus').style.display = 'none'; newRace(); };
+
+  // ---- おと（BGM・こうかおん・じっきょう）ぜんぶ ブラウザの なかで つくる ----
+  const Snd = (() => {
+    let ac = null, master, music, sfx, crowdGain, noiseBuf;
+    let enabled = true, voiceOn = true, started = false, mode = 'bet', spurt = false, step = 0, nextT = 0, jaVoice = null;
+    const f = m => 440 * Math.pow(2, (m - 69) / 12);
+    const CROWD = { bet: 0.012, race: 0.07, result: 0.1 };
+    // コード（ルートの たかさ, マイナーか）
+    const CH_RACE = [[48, 0], [43, 0], [45, 1], [41, 0]], CH_BET = [[48, 0], [45, 1], [41, 0], [43, 0]];
+    // メロディ（8ぶおんぷ ごと・0 は おやすみ）
+    const MEL_RACE = [
+      [72, 76, 79, 76, 84, 0, 79, 76], [74, 79, 83, 79, 86, 0, 83, 79], [76, 81, 84, 81, 88, 0, 84, 81], [77, 81, 84, 81, 79, 77, 76, 74],
+      [84, 0, 84, 83, 84, 0, 79, 0], [86, 0, 86, 84, 86, 0, 79, 0], [88, 0, 88, 86, 88, 86, 84, 81], [81, 84, 89, 84, 83, 86, 91, 0],
+    ];
+    const MEL_BET = [[76, 0, 79, 0, 84, 83, 79, 0], [76, 0, 81, 0, 84, 81, 76, 0], [77, 0, 81, 0, 84, 86, 84, 81], [79, 0, 83, 0, 86, 0, 79, 0]];
+
+    function init() {
+      started = true;
+      if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      ac = new AC();
+      master = ac.createGain(); master.gain.value = enabled ? 1 : 0;
+      const comp = ac.createDynamicsCompressor(); master.connect(comp); comp.connect(ac.destination);
+      music = ac.createGain(); music.gain.value = 0.42; music.connect(master);
+      sfx = ac.createGain(); sfx.gain.value = 0.6; sfx.connect(master);
+      noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+      const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const src = ac.createBufferSource(); src.buffer = noiseBuf; src.loop = true;         // かんせい
+      const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1100; bp.Q.value = 0.6;
+      crowdGain = ac.createGain(); crowdGain.gain.value = 0;
+      // かんせいの おとは つながない（ならさない）
+      setInterval(schedule, 25);
+      setMode(mode);
+      if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+    }
+    function pickVoice() {
+      const vs = speechSynthesis.getVoices().filter(v => /^ja/i.test(v.lang));
+      jaVoice = vs.find(v => /Kyoko|O-ren|Google/i.test(v.name)) || vs[0] || null;
+    }
+    function tone(m, t, dur, type, vol, dest) {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.value = f(m);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(dest || music); o.start(t); o.stop(t + dur + 0.03);
+    }
+    function noise(t, dur, hp, vol, dest) {
+      const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+      s.buffer = noiseBuf; fl.type = 'highpass'; fl.frequency.value = hp;
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      s.connect(fl); fl.connect(g); g.connect(dest || music); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.03);
+    }
+    function kick(t, vol, dest) {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
+      o.connect(g); g.connect(dest || music); o.start(t); o.stop(t + 0.2);
+    }
+    function schedule() {
+      if (!ac || mode === 'result') return;
+      if (nextT < ac.currentTime - 0.3) nextT = ac.currentTime + 0.05;
+      while (nextT < ac.currentTime + 0.14) {
+        const race = mode === 'race', bpm = race ? (spurt ? 186 : 168) : 112, sd = 60 / bpm / 4, tr = race && spurt ? 2 : 0;
+        const bar = Math.floor(step / 16) % (race ? 8 : 4), s = step % 16, t = nextT;
+        const [root, minor] = (race ? CH_RACE : CH_BET)[bar % 4], third = minor ? 3 : 4;
+        if (race) {
+          if (s % 4 === 0) kick(t, 0.9);
+          if (s === 4 || s === 12 || (spurt && s >= 14)) noise(t, 0.12, 1500, 0.45);
+          if (s % 2 === 0) noise(t, 0.04, 7000, s % 4 === 2 ? 0.2 : 0.1);
+          if (s % 4 !== 1) tone(root + tr, t, sd * 0.9, 'triangle', 0.5);             // ぱか・ぱかぱか の ベース
+          if (s % 4 === 0) tone(root - 12 + tr, t, sd * 1.5, 'square', 0.1);
+          if (s % 4 === 2) [0, third, 7].forEach(iv => tone(root + 12 + iv + tr, t, sd * 0.8, 'sawtooth', 0.065));
+          const m = s % 2 === 0 ? MEL_RACE[bar][s / 2] : 0;
+          if (m) { tone(m + tr, t, sd * 1.7, 'square', 0.12); tone(m + tr + 12, t, sd * 1.2, 'triangle', 0.06); }
+        } else {
+          if (s === 0 || s === 8) kick(t, 0.5);
+          if (s === 4 || s === 12) noise(t, 0.05, 6000, 0.14);
+          if (s % 4 === 2) noise(t, 0.03, 8000, 0.06);
+          if (s === 0 || s === 6 || s === 8 || s === 14) tone(root, t, sd * 1.6, 'triangle', 0.4);
+          if (s === 4 || s === 12) [0, third, 7].forEach(iv => tone(root + 12 + iv, t, sd * 1.4, 'triangle', 0.07));
+          const m = s % 2 === 0 ? MEL_BET[bar][s / 2] : 0;
+          if (m) { tone(m, t, sd * 2.2, 'triangle', 0.2); tone(m + 12, t, sd * 1.2, 'sine', 0.06); }
+        }
+        step++; nextT += sd;
+      }
+    }
+    function crowd() {}   // 「ザーッ」という かんせいは ならさない（いらない との こと）
+    function setMode(m) {
+      mode = m; spurt = false; step = 0;
+      if (!ac) return;
+      nextT = ac.currentTime + 0.06; crowd(CROWD[m]);
+    }
+    const seq = (notes, gap, type, vol, dur) => { if (!ac) return; const t0 = ac.currentTime + 0.02; notes.forEach((m, i) => tone(m, t0 + i * gap, dur, type, vol, sfx)); };
+    return {
+      init, setMode,
+      setSpurt() { spurt = true; crowd(0.17, 0.4); },
+      bet(n) { seq(n === 10 ? [84, 91] : n === 0 ? [72, 67] : [84], 0.05, 'square', 0.14, 0.08); },
+      gate() { if (!ac) return; const t = ac.currentTime + 0.02; noise(t, 0.25, 800, 0.6, sfx); kick(t, 0.9, sfx); seq([72, 76, 79, 84], 0.07, 'sawtooth', 0.13, 0.18); },
+      goal() { crowd(0.24, 0.15); },
+      result(win) {
+        if (win) { seq([72, 76, 79, 84, 88, 91], 0.09, 'square', 0.17, 0.3); if (ac) [72, 76, 79, 84].forEach(m => tone(m, ac.currentTime + 0.62, 0.9, 'triangle', 0.14, sfx)); }
+        else seq([67, 64, 60], 0.16, 'triangle', 0.2, 0.35);
+      },
+      bonus() { seq([79, 84, 88, 91, 96], 0.07, 'triangle', 0.18, 0.25); },
+      prize() { seq([84, 88, 91, 96, 91, 96, 100], 0.07, 'square', 0.13, 0.2); },
+      speak(text) {
+        if (!voiceOn || !enabled || !started || !('speechSynthesis' in window)) return;
+        try {
+          speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'ja-JP'; if (jaVoice) u.voice = jaVoice; u.rate = 1.45; u.pitch = 1.15;
+          speechSynthesis.speak(u);
+        } catch (e) {}
+      },
+      toggleSound() { enabled = !enabled; if (ac) master.gain.setTargetAtTime(enabled ? 1 : 0, ac.currentTime, 0.05); if (!enabled && 'speechSynthesis' in window) speechSynthesis.cancel(); return enabled; },
+      toggleVoice() { voiceOn = !voiceOn; if (!voiceOn && 'speechSynthesis' in window) speechSynthesis.cancel(); return voiceOn; },
+      state: () => ({ started, ctx: ac ? ac.state : 'none', mode, spurt, step, voice: jaVoice ? jaVoice.name : null }),
+    };
+  })();
+
+  // じっきょう：じまく（ひらがな）と よみあげ（かんじ まじり）
+  let caption = null, resultT = 0, liveKey = '';
+  const comm = { first: false, half: false, corner: false, duel: false, goal: false, lead: -1, t: 0 };
+  function say(kana, spoken) { caption = { text: kana, t: 0, life: 3.4 }; comm.t = 0; Snd.speak(spoken || kana); }
+  const nmK = h => `${h + 1}ばん ${HORSES[h].name}`, nmS = h => `${h + 1}番、${HORSES[h].name}`;
+
+  // ---- にんじんルーレット：レースちゅうに みぎしたへ でる。みどりで とめると にんじん ----
+  const RL = { x: W - 74, y: H - 140, r: 44, green: [0, 3, 5], spins: 0, on: false, ang: 0, t: 0, used: 0, res: null, resT: 0 };
+  const RL_PER = 30, RL_MAX = 5;   // 30まいごとに 1かい。1レースに さいだい 5かい
+  const CARROT_SEC = 0.3;   // にんじん 1ぽんで ちぢむ ゴールタイム（びょう）＝すこし はやくなる
+  function stopRoulette() {
+    if (!RL.on) return;
+    RL.on = false;
+    const a = ((RL.ang % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2), hit = RL.green.includes(Math.floor(a / (Math.PI / 4)));
+    const cand = myHorses().filter(i => raceT < race.T[i] - 0.5);
+    RL.res = hit && cand.length ? 'hit' : 'miss'; RL.resT = 0;
+    if (RL.res === 'hit') {
+      const h = cand[Math.floor(rand() * cand.length)];
+      race.boost[h] += CARROT_SEC; race.cheer = h; race.carrotAt = clock;
+      Snd.bonus(); setMsg(`🥕 ${nmK(h)}に にんじんを あげた！ すこし はやくなるよ！`);
+      say(`にんじん！ ${nmK(h)} スピードアップ！`, `にんじん！ ${nmS(h)}、スピードアップ！`);
+    } else { Snd.bet(0); setMsg('ざんねん、みどりに とまらなかった…'); }
+  }
+  function updateRoulette(dt, lp) {
+    // かいすうぶんを スタートあとから スパートまえまでに ならべて だす
+    const n = RL.spins || 0, end = race.spurtAt - 0.08, mark = 0.1 + (end - 0.1) * RL.used / Math.max(1, n);
+    if (!RL.on && !RL.res && RL.used < n && lp > mark && lp < end) { RL.on = true; RL.t = 0; RL.used++; }
+    if (RL.on) { RL.ang += dt * 5.2; RL.t += dt; if (RL.t > 7 || lp > race.spurtAt) { RL.on = false; RL.res = 'miss'; RL.resT = 0.8; } }
+    if (RL.res) { RL.resT += dt; if (RL.resT > 1.6) RL.res = null; }
+    // にんじんの ききめを なめらかに タイムへ うつす
+    let changed = false;
+    for (let i = 0; i < N; i++) if (race.boostCur[i] < race.boost[i]) {
+      race.boostCur[i] = Math.min(race.boost[i], race.boostCur[i] + dt * 0.25);
+      race.T[i] = race.T0[i] - race.boostCur[i]; changed = true;
+    }
+    if (changed) race.order = HORSES.map((_, i) => i).sort((x, y) => race.T[x] - race.T[y]);   // ちゃくじゅんも かわる
+  }
+  function drawRoulette() {
+    if (!RL.on && !RL.res) return;
+    const { x, y, r } = RL, seg = Math.PI / 4;
+    ctx.fillStyle = 'rgba(255,253,247,.94)'; ctx.beginPath(); ctx.arc(x, y, r + 8, 0, 7); ctx.fill();
+    for (let k = 0; k < 8; k++) {
+      ctx.fillStyle = RL.green.includes(k) ? '#3fb950' : '#e3ddcd';
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, -Math.PI / 2 + k * seg, -Math.PI / 2 + (k + 1) * seg); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#fffdf7'; ctx.lineWidth = 2; ctx.stroke();
+    }
+    const na = RL.ang - Math.PI / 2;
+    ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(na) * (r - 5), y + Math.sin(na) * (r - 5)); ctx.stroke();
+    ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill();
+    const FONT = '"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    pill(x - 62, y - r - 34, 124, 22, 'rgba(43,42,38,.86)');
+    ctx.fillStyle = '#fff'; ctx.font = `bold 12px ${FONT}`; ctx.fillText(`🥕 ルーレット ${RL.used}/${RL.spins}`, x, y - r - 22);
+    const label = RL.on ? 'タップで とめる！' : RL.res === 'hit' ? '🥕 あたり！' : 'ざんねん…';
+    pill(x - 58, y + r + 12, 116, 22, RL.on ? 'rgba(47,125,79,.95)' : RL.res === 'hit' ? 'rgba(232,71,127,.95)' : 'rgba(110,105,95,.9)');
+    ctx.fillStyle = '#fff'; ctx.font = `bold 13px ${FONT}`; ctx.fillText(label, x, y + r + 24);
+  }
+  cv.addEventListener('pointerdown', e => {
+    const rc = cv.getBoundingClientRect(), px = (e.clientX - rc.left) * W / rc.width, py = (e.clientY - rc.top) * H / rc.height;
+    if (RL.on && Math.hypot(px - RL.x, py - RL.y) < RL.r + 30) stopRoulette();
+  });
+  document.addEventListener('keydown', e => { if (RL.on && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); stopRoulette(); } });
+  window.__rl = { get: () => ({ on: RL.on, res: RL.res, used: RL.used, spins: RL.spins, T: race.T ? race.T.slice() : null, T0: race.T0 ? race.T0.slice() : null, order: race.order }), aim: green => { RL.ang = (green ? 0.5 : 1.5) * Math.PI / 4; }, stop: stopRoulette };
+
+  // ---- え を かく（うえから みた だえんコース）----
+  const CX = 450, CY = 255, HL = 190, R_IN = 130, R_OUT = 230, R_REF = 172;
+  const ARC = Math.PI * R_REF, PERIM = 4 * HL + 2 * ARC, E0 = HL + 120, GOAL_WX = CX + 120;
+  // よこの いち（うちがわの さく から どれだけ そとか）。レースちゅうは じゆうに うごく
+  const TRACK_W = R_OUT - R_IN;
+  const halfW = i => (race ? race.style[i].body[1] : 1) * 6.9, halfL = i => (race ? race.style[i].body[0] : 1) * 28.5;   // からだの はば・ながさの はんぶん
+  // ゲートの ならび：からだの はばに あわせて すきまなく ならべる
+  const gateLat = i => {
+    let sum = 0; for (let k = 0; k < N; k++) sum += 2 * halfW(k);
+    const gap = Math.max(0.5, (TRACK_W - 4 - sum) / (N - 1));
+    let x = 2 + halfW(0); for (let k = 1; k <= i; k++) x += halfW(k - 1) + halfW(k) + gap;
+    return x;
+  };
+  // かさなり きんし：まえうしろが ちかい うまどうしは、かならず からだの はばぶん よこに はなす
+  function separate(dd) {
+    for (let it = 0; it < 14; it++) {
+      for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
+        if (Math.abs(dd[i] - dd[j]) >= halfL(i) + halfL(j) + 9) continue;   // カーブでも ふれないよう よゆうを もつ
+        const need = halfW(i) + halfW(j) + 2.5, dl = lat[i] - lat[j] || -0.01;
+        if (Math.abs(dl) < need) { const push = (need - Math.abs(dl)) / 2 * Math.sign(dl); lat[i] += push; lat[j] -= push; }
+      }
+      for (let i = 0; i < N; i++) lat[i] = Math.max(halfW(i) + 1.5, Math.min(TRACK_W - halfW(i) - 1.5, lat[i]));
+    }
+  }
+  const lat = Array.from({ length: N }, (_, i) => 15 + i * 14), latV = Array(N).fill(0);
+  const laneR = i => R_IN + lat[i];
+  const cam = { x: W / 2, y: H / 2, z: 1 };
+  const dust = [];
+  let confetti = [], banner = null, spurtShown = false, prevPhase = 'bet', clock = 0;
+
+  // きまった ならびの らんすう（けしきが まいかい おなじに なるように）
+  let seed = 7; const srand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const CROWD_COLORS = ['#e74c3c', '#f1c40f', '#3498db', '#ecf0f1', '#e67e22', '#9b59b6', '#1abc9c', '#fd79a8'];
+  const crowd = [];
+  for (let row = 0; row < 5; row++) for (let x = 128; x < 776; x += 9) crowd.push({ x: x + srand() * 3, y: 506 + row * 10, c: CROWD_COLORS[Math.floor(srand() * CROWD_COLORS.length)], ph: srand() * 6 });
+  const trees = [];
+  while (trees.length < 46) {
+    const x = -260 + srand() * 1420, y = -220 + srand() * 1000;
+    const dx = Math.max(0, Math.abs(x - CX) - HL), dy = y - CY;
+    if (Math.hypot(dx, dy) < R_OUT + 34) continue;
+    if (y > 480 && x > 90 && x < 810) continue;
+    trees.push({ x, y, r: 14 + srand() * 12 });
+  }
+  const skyStars = [];
+  for (let k = 0; k < 260; k++) skyStars.push({ x: -420 + srand() * 1740, y: -380 + srand() * 1320, r: 0.8 + srand() * 1.6, p: srand() * 6 });
+  const flowers = [];
+  for (let k = 0; k < 40; k++) flowers.push({ x: CX - 250 + srand() * 500, y: CY - 95 + srand() * 190, c: ['#fff', '#ffd1e0', '#ffe27a'][k % 3] });
+
+  function trackPoint(d, r) {
+    let e = ((d + E0) % PERIM + PERIM) % PERIM;
+    if (e < 2 * HL) return { x: CX - HL + e, y: CY + r, a: 0 };
+    e -= 2 * HL;
+    if (e < ARC) { const th = e / R_REF; return { x: CX + HL + r * Math.sin(th), y: CY + r * Math.cos(th), a: -th }; }
+    e -= ARC;
+    if (e < 2 * HL) return { x: CX + HL - e, y: CY - r, a: Math.PI };
+    e -= 2 * HL;
+    const th = e / R_REF;
+    return { x: CX - HL - r * Math.sin(th), y: CY - r * Math.cos(th), a: Math.PI - th };
+  }
+  function stadium(r) {
+    ctx.beginPath(); ctx.moveTo(CX - HL, CY + r); ctx.lineTo(CX + HL, CY + r);
+    ctx.arc(CX + HL, CY, r, Math.PI / 2, -Math.PI / 2, true); ctx.lineTo(CX - HL, CY - r);
+    ctx.arc(CX - HL, CY, r, -Math.PI / 2, Math.PI / 2, true); ctx.closePath();
+  }
+
+  function pos(i) {
+    if (phase === 'bet' || !race.T) return 0;
+    const raw = raceT / race.T[i];
+    if (raw > 1) return 1 + Math.min(0.06, (raw - 1) * 0.6); // ゴールの あとも すこし はしりぬける
+    const u = i === race.late ? Math.max(0, (raw - 0.05) / 0.95) : raw;   // でおくれた うまは スタートが おそい
+    return Math.pow(u, race.style[i].exp) + 0.012 * Math.sin(raceT * 1.7 + race.phaseOff[i]) * 4 * u * (1 - u);
+  }
+  const horsePt = i => {   // ゴールから さかのぼって ばしょを きめる
+    const p = trackPoint((pos(i) - 1) * race.Lw, laneR(i));
+    p.a += Math.atan2(latV[i], 95);   // よこに うごく ときは からだも そっちを むく
+    return p;
+  };
+  const rankKey = i => (race.T && raceT >= race.T[i]) ? 10 - race.T[i] / 1000 : pos(i);   // ゴールした うまは ついた じゅん
+  const ranking = () => HORSES.map((_, i) => i).sort((a, b) => rankKey(b) - rankKey(a));
+
+  function drawHorse(i, x, y, a, run, t) {
+    const c = HORSES[i].coat, col = HORSES[i].color, E = Math.PI * 2;
+    const ph = t * 15 + i * 1.3, g = run ? Math.sin(ph) : 0, g2 = run ? Math.sin(ph + 2.4) : 0;
+    const el = (ex, ey, rx, ry) => { ctx.beginPath(); ctx.ellipse(ex, ey, rx, ry, 0, 0, E); ctx.fill(); };
+    ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+    ctx.scale(race.style[i].body[0], race.style[i].body[1]);          // きゃくしつで からだつきが ちがう
+    ctx.fillStyle = 'rgba(0,0,0,.2)'; el(1, 3.2, 18, 7.4);                       // かげ
+    ctx.scale(1 + g * 0.04, 1);
+    ctx.fillStyle = c.dark;                                                       // あし
+    el(9 + g * 6, -4.8, 4.8, 1.9); el(9 + g2 * 6, 4.8, 4.8, 1.9);
+    el(-11 - g2 * 6, -4.8, 4.8, 1.9); el(-11 - g * 6, 4.8, 4.8, 1.9);
+    const sw = Math.sin(t * (run ? 9 : 2) + i) * (run ? 2.5 : 4);                // しっぽ
+    ctx.strokeStyle = c.mane; ctx.lineWidth = 3.6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-14, 0); ctx.quadraticCurveTo(-20, sw * 0.5, -27, sw); ctx.stroke();
+    ctx.fillStyle = c.coat; el(-2, 0, 13.5, 6.5);                                 // からだ
+    ctx.fillStyle = 'rgba(255,255,255,.17)'; el(-3, -1.6, 9, 2.8);
+    ctx.fillStyle = c.coat;                                                       // くび
+    ctx.beginPath(); ctx.moveTo(7, -4.3); ctx.lineTo(18, -2.7); ctx.lineTo(18, 2.7); ctx.lineTo(7, 4.3); ctx.closePath(); ctx.fill();
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(16, s * 2.2); ctx.lineTo(18.4, s * 6); ctx.lineTo(19.8, s * 2.5); ctx.closePath(); ctx.fill(); } // みみ
+    el(21, 0, 5.7, 3.6);                                                          // あたま
+    ctx.fillStyle = c.dark; el(25.8, 0, 2.5, 2.6);                                // はなさき
+    if (c.blaze) { ctx.fillStyle = '#fff'; el(21.4, 0, 3.6, 1.1); }
+    ctx.strokeStyle = c.mane; ctx.lineWidth = 2.8;                                // たてがみ
+    ctx.beginPath(); ctx.moveTo(6.5, 0); ctx.lineTo(17.6, 0); ctx.stroke();
+    ctx.fillStyle = '#1b1512';                                                    // め・はな
+    el(21.3, -3.05, 0.95, 0.95); el(21.3, 3.05, 0.95, 0.95); el(26.8, -1, 0.45, 0.45); el(26.8, 1, 0.45, 0.45);
+    ctx.fillStyle = '#fff'; ctx.fillRect(-12.5, -7, 10.5, 14);                    // ゼッケン
+    ctx.fillStyle = col; ctx.fillRect(-11.6, -6.1, 8.7, 12.2);
+    ctx.strokeStyle = col; ctx.lineWidth = 2.1;                                   // きしゅ
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(3, s * 3); ctx.lineTo(9.5, s * 1.7); ctx.stroke(); }
+    ctx.fillStyle = col; el(1.6, 0, 4.7, 4.3);
+    ctx.fillStyle = '#fff'; el(5.2, 0, 3.1, 3.1);
+    ctx.fillStyle = col; ctx.fillRect(4.5, -2.9, 1.5, 5.8);
+    ctx.restore();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 8.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(i + 1), x - Math.cos(a) * 7.3, y - Math.sin(a) * 7.3 + 0.4);
+  }
+
+  function drawWorld(t, running) {
+    const th = race ? race.theme : THEMES[0], dot = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
+    ctx.fillStyle = th.bg; ctx.fillRect(-1600, -1600, 4200, 4200);
+    if (th.key === 'space') for (const st of skyStars) { ctx.fillStyle = `rgba(255,255,255,${(0.6 + 0.3 * Math.sin(t * 0.7 + st.p)).toFixed(2)})`; dot(st.x, st.y, st.r); }
+    if (th.key === 'sea') { ctx.fillStyle = 'rgba(255,255,255,.07)'; for (const st of skyStars) if (st.r > 1.4) { ctx.beginPath(); ctx.ellipse(st.x, st.y, 46, 9, 0.5, 0, 7); ctx.fill(); } }
+    trees.forEach((tr, k) => {
+      if (th.key === 'turf') {            // き
+        ctx.fillStyle = 'rgba(0,0,0,.15)'; dot(tr.x + 4, tr.y + 5, tr.r);
+        ctx.fillStyle = '#2f7038'; dot(tr.x, tr.y, tr.r);
+        ctx.fillStyle = '#3f8f49'; dot(tr.x - tr.r * 0.25, tr.y - tr.r * 0.25, tr.r * 0.6);
+      } else if (th.key === 'space') {    // わくせい
+        const c = [['#e58f5a', '#b96a3d'], ['#7fd0c4', '#4fa298'], ['#e6c86a', '#b89a45'], ['#c58bff', '#935fd0'], ['#f08aa5', '#c05f7c']][k % 5];
+        ctx.fillStyle = c[0]; dot(tr.x, tr.y, tr.r);
+        ctx.fillStyle = c[1]; ctx.beginPath(); ctx.arc(tr.x, tr.y, tr.r, 0.3, 2.4); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.3)'; dot(tr.x - tr.r * 0.35, tr.y - tr.r * 0.35, tr.r * 0.22);
+        if (k % 3 === 0) { ctx.strokeStyle = 'rgba(255,240,200,.75)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(tr.x, tr.y, tr.r * 1.7, tr.r * 0.45, -0.4, 0, 7); ctx.stroke(); }
+      } else if (th.key === 'sea') {      // サンゴ・いわ
+        ctx.fillStyle = 'rgba(0,0,0,.18)'; dot(tr.x + 3, tr.y + 4, tr.r);
+        ctx.fillStyle = ['#ff8fa3', '#ffb347', '#c58bff', '#6fe0c0'][k % 4];
+        for (let q = 0; q < 6; q++) dot(tr.x + Math.cos(q * 1.05) * tr.r * 0.55, tr.y + Math.sin(q * 1.05) * tr.r * 0.55, tr.r * 0.5);
+        ctx.fillStyle = 'rgba(255,255,255,.35)'; dot(tr.x, tr.y, tr.r * 0.3);
+      } else {                            // ぺろぺろキャンディ・ドーナツ
+        ctx.fillStyle = 'rgba(160,70,110,.2)'; dot(tr.x + 3, tr.y + 4, tr.r);
+        ctx.fillStyle = ['#ff7fb0', '#7fc8ff', '#ffc94d', '#b98cff'][k % 4]; dot(tr.x, tr.y, tr.r);
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = tr.r * 0.2;
+        ctx.beginPath(); ctx.arc(tr.x, tr.y, tr.r * 0.62, 0, 7); ctx.stroke();
+        ctx.fillStyle = k % 2 ? '#fff' : th.bg; dot(tr.x, tr.y, tr.r * 0.24);
+      }
+    });
+    // かんきゃくせき
+    ctx.fillStyle = th.stand[0]; ctx.fillRect(112, 496, 676, 64);
+    ctx.fillStyle = th.stand[1]; ctx.fillRect(118, 500, 664, 56);
+    for (const p of crowd) {
+      const up = running ? Math.abs(Math.sin(t * 5 + p.ph)) * 2 : 0;
+      ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y - up, 3, 0, 7); ctx.fill();
+    }
+    // コース
+    stadium(R_OUT + 7); ctx.fillStyle = th.apron; ctx.fill();
+    stadium(R_OUT); ctx.fillStyle = race && race.surface === 'dirt' ? th.dirt : th.turf; ctx.fill();   // しば か ダート（ぶたいで いろが かわる）
+    ctx.lineWidth = 12.5;
+    for (let k = 0; k < 4; k++) { stadium(R_IN + 12.5 + k * 25); ctx.strokeStyle = 'rgba(255,255,255,.09)'; ctx.stroke(); }
+    stadium(R_IN); ctx.fillStyle = th.infield; ctx.fill();
+    // まんなかの かざり
+    const inPond = f => Math.hypot((f.x - CX + 50) / 84, (f.y - CY - 8) / 42) < 1;
+    if (th.key === 'turf') {              // いけ と はな
+      ctx.fillStyle = '#6dbbe3'; ctx.beginPath(); ctx.ellipse(CX - 50, CY + 8, 78, 36, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(CX - 70, CY - 2, 30, 8, 0, 0, 7); ctx.fill();
+      for (const f of flowers) { if (inPond(f)) continue; ctx.fillStyle = f.c; dot(f.x, f.y, 2); }
+    } else if (th.key === 'space') {      // ぎんが と ほし
+      [['rgba(110,80,220,.45)', 96, 40], ['rgba(180,150,255,.45)', 62, 24], ['rgba(255,240,255,.8)', 20, 9]].forEach(([c, rx, ry]) => { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(CX - 50, CY + 8, rx, ry, -0.35, 0, 7); ctx.fill(); });
+      flowers.forEach((f, k) => { ctx.fillStyle = k % 3 ? '#ffffff' : '#ffe27a'; dot(f.x, f.y, 1.4 + (k % 3) * 0.5); });
+    } else if (th.key === 'sea') {        // あかるい みず と あわ
+      ctx.fillStyle = 'rgba(120,215,245,.45)'; ctx.beginPath(); ctx.ellipse(CX - 50, CY + 8, 90, 40, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.2;
+      flowers.forEach((f, k) => { ctx.beginPath(); ctx.arc(f.x, f.y - (t * 10 + k * 13) % 34, 1.8 + (k % 3), 0, 7); ctx.stroke(); });
+    } else {                              // いちごミルクの いけ と カラースプレー
+      ctx.fillStyle = '#ff9fc0'; ctx.beginPath(); ctx.ellipse(CX - 50, CY + 8, 78, 36, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.ellipse(CX - 70, CY - 2, 30, 8, 0, 0, 7); ctx.fill();
+      flowers.forEach((f, k) => { if (inPond(f)) return; ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(k * 1.3); ctx.fillStyle = ['#ff7fb0', '#7fc8ff', '#ffb347', '#8fdf9f'][k % 4]; ctx.fillRect(-3.5, -1.2, 7, 2.4); ctx.restore(); });
+    }
+    ctx.lineWidth = 3; ctx.strokeStyle = th.rail;
+    stadium(R_OUT); ctx.stroke(); stadium(R_IN); ctx.stroke();
+    // ゴール
+    for (let r = 0; r < (R_OUT - R_IN) / 5; r++) for (let c = 0; c < 2; c++) { ctx.fillStyle = (r + c) % 2 ? '#222' : '#fff'; ctx.fillRect(GOAL_WX - 5 + c * 5, CY + R_IN + r * 5, 5, 5); }
+    ctx.fillStyle = '#c0392b'; ctx.fillRect(GOAL_WX - 22, CY + R_OUT + 9, 44, 15);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('ゴール', GOAL_WX, CY + R_OUT + 17);
+    // スタートの せん（きょりで ばしょが かわる）
+    if (race && phase !== 'result') {
+      const a = trackPoint(-race.Lw + 18, R_IN + 2), b = trackPoint(-race.Lw + 18, R_OUT - 2);
+      ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 2.5; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+
+  // てんき（がめんに かさねる）
+  function drawWeather() {
+    const k = race.weather.key; if (k === 'sun') return;
+    if (k === 'bubble') {   // あわ：ゆらゆら しながら したから うえへ のぼる
+      for (let i = 0; i < 46; i++) {
+        const u = (clock / (3.2 + (i % 5) * 0.7) + i * 0.223) % 1, r = 3 + (i % 4) * 2.2;
+        const bx = (i * 137) % W + Math.sin(clock * 1.3 + i) * 10, by = H + 20 - u * (H + 40);
+        ctx.fillStyle = 'rgba(255,255,255,.13)'; ctx.beginPath(); ctx.arc(bx, by, r, 0, 7); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(bx - r * 0.35, by - r * 0.35, r * 0.22, 0, 7); ctx.fill();
+      }
+      return;
+    }
+    if (k === 'sweets') {   // おかしの あめ：キャンディ・ドーナツ・ほしが くるくる ふってくる
+      const SW = ['#ff7fb0', '#7fc8ff', '#ffc94d', '#b98cff', '#8fdf9f'];
+      for (let i = 0; i < 34; i++) {
+        const u = (clock / (2.6 + (i % 4) * 0.6) + i * 0.291) % 1;
+        const sx = (i * 149) % W + Math.sin(clock + i) * 6, sy = -20 + u * (H + 40), c = SW[i % 5];
+        ctx.save(); ctx.translate(sx, sy); ctx.rotate(clock * (1 + (i % 3) * 0.4) + i); ctx.scale(1.7, 1.7);
+        if (i % 3 === 0) {          // つつみキャンディ
+          ctx.fillStyle = c; ctx.beginPath(); ctx.arc(0, 0, 5, 0, 7); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(-10, -4); ctx.lineTo(-10, 4); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(4, 0); ctx.lineTo(10, -4); ctx.lineTo(10, 4); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(-1.2, -4.5, 2.4, 9);
+        } else if (i % 3 === 1) {   // ドーナツ
+          ctx.strokeStyle = '#d99a5b'; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.arc(0, 0, 5, 0, 7); ctx.stroke();
+          ctx.strokeStyle = c; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(0, 0, 5.4, 0, 4.2); ctx.stroke();
+        } else {                    // こんぺいとう（ほし）
+          ctx.fillStyle = c; ctx.beginPath();
+          for (let q = 0; q < 10; q++) { const rr = q % 2 ? 2.8 : 6, an = q * Math.PI / 5; ctx.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); }
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+      }
+      return;
+    }
+    if (k === 'meteor') {   // りゅうせいぐん：ひかる おを ひいて ななめに ながれる
+      ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+      for (let i = 0; i < 16; i++) {
+        const u = (clock / (1.5 + (i % 3) * 0.5) + i * 0.37) % 1;
+        const hx = (i * 157) % (W + 320) - 0.75 * 900 * u, hy = -40 + 0.66 * 900 * u;
+        const g = ctx.createLinearGradient(hx + 68, hy - 60, hx, hy);
+        g.addColorStop(0, 'rgba(255,245,200,0)'); g.addColorStop(1, 'rgba(255,245,200,.9)');
+        ctx.strokeStyle = g; ctx.beginPath(); ctx.moveTo(hx + 68, hy - 60); ctx.lineTo(hx, hy); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hx, hy, 2.6, 0, 7); ctx.fill();
+      }
+      return;
+    }
+    ctx.fillStyle = k === 'cloud' ? 'rgba(70,80,100,.2)' : k === 'rain' ? 'rgba(40,55,85,.32)' : 'rgba(200,215,235,.24)';
+    ctx.fillRect(0, 0, W, H);
+    if (k === 'rain') {
+      ctx.strokeStyle = 'rgba(214,230,255,.55)'; ctx.lineWidth = 1.5; ctx.beginPath();
+      for (let i = 0; i < 120; i++) {
+        const y = (i * 53.7 + clock * 900) % (H + 40) - 20, x = ((i * 97.3 - clock * 220) % W + W) % W;
+        ctx.moveTo(x, y); ctx.lineTo(x - 5, y + 17);
+      }
+      ctx.stroke();
+    } else if (k === 'snow') {
+      ctx.fillStyle = 'rgba(255,255,255,.9)';
+      for (let i = 0; i < 100; i++) {
+        const y = (i * 41.3 + clock * (40 + (i % 5) * 12)) % (H + 10), x = ((i * 83.1 + Math.sin(clock + i) * 14) % W + W) % W;
+        ctx.beginPath(); ctx.arc(x, y, 1.6 + (i % 3) * 0.8, 0, 7); ctx.fill();
+      }
+    }
+  }
+
+  function pill(x, y, w, h, fill) { ctx.fillStyle = fill; ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2); ctx.fill(); }
+
+  function drawOverlay(running) {
+    const FONT = '"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif';
+    ctx.textBaseline = 'middle';
+    if (running) {
+      const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.42, W / 2, H / 2, H * 0.95);
+      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.38)');
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+      const rk = ranking();
+      // じゅんい
+      pill(12, 12, 62, 34 * N + 10, 'rgba(255,253,247,.88)');
+      rk.forEach((h, r) => {
+        const y = 34 + r * 34;
+        ctx.fillStyle = '#2b2a26'; ctx.font = `bold 13px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(String(r + 1), 28, y);
+        ctx.fillStyle = HORSES[h].color; ctx.beginPath(); ctx.arc(52, y, 12, 0, 7); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 14px sans-serif'; ctx.fillText(String(h + 1), 52, y + 1);
+      });
+      // のこり
+      const left = Math.max(0, Math.round((1 - pos(rk[0])) * race.dist / 10) * 10);
+      pill(290, 12, 170, 36, 'rgba(43,42,38,.82)');
+      ctx.fillStyle = '#fff'; ctx.font = `bold 18px ${FONT}`; ctx.textAlign = 'center';
+      ctx.fillText(left > 0 ? `のこり ${left}m` : 'ゴール！', 375, 31);
+      // ちいさい ちず
+      const s = 0.16, ox = W - 158, oy = 12;
+      ctx.fillStyle = 'rgba(255,253,247,.88)'; ctx.beginPath(); ctx.roundRect(ox, oy, 146, 92, 10); ctx.fill();
+      ctx.save(); ctx.translate(ox + 73 - CX * s, oy + 46 - CY * s); ctx.scale(s, s);
+      stadium(R_REF); ctx.strokeStyle = '#7fbf6a'; ctx.lineWidth = 95; ctx.stroke();
+      ctx.fillStyle = '#222'; ctx.fillRect(GOAL_WX - 6, CY + R_IN, 12, R_OUT - R_IN);
+      for (let i = 0; i < N; i++) { const p = trackPoint((pos(i) - 1) * race.Lw, R_REF + (i - 2.5) * 12); ctx.fillStyle = HORSES[i].color; ctx.beginPath(); ctx.arc(p.x, p.y, 26, 0, 7); ctx.fill(); }
+      ctx.restore();
+    }
+    if (phase !== 'result') {
+      pill(470, 12, 262, 36, race.gp ? 'rgba(255,224,130,.95)' : 'rgba(255,253,247,.9)');
+      ctx.fillStyle = '#2b2a26'; ctx.font = `bold 16px ${FONT}`; ctx.textAlign = 'center';
+      const btxt = `${race.gp ? '👑 ' : ''}${race.theme.icon}${race.weather.icon} ${race.weather.label}・${race.surface === 'dirt' ? 'ダート' : 'しば'}${race.dist}m`;
+      for (let fz = 16; fz > 10 && ctx.measureText(btxt).width > 242; fz--) ctx.font = `bold ${fz - 1}px ${FONT}`;   // ながい ときは もじを ちいさく
+      ctx.fillText(btxt, 601, 31);
+    }
+    if (banner) {
+      const a = Math.min(1, banner.t / 0.3, (banner.life - banner.t) / 0.3);
+      if (a > 0) {
+        ctx.globalAlpha = a;
+        ctx.font = `bold 44px ${FONT}`; ctx.textAlign = 'center';
+        const w = ctx.measureText(banner.text).width + 70;
+        pill(W / 2 - w / 2, H * 0.3 - 38, w, 76, banner.color);
+        ctx.fillStyle = '#fff'; ctx.fillText(banner.text, W / 2, H * 0.3 + 2);
+        ctx.globalAlpha = 1;
+      }
+    }
+    if (phase === 'result' && race.win > 0) {
+      // あたり：コインと まいすうを おおきく だす
+      const k = Math.min(1, resultT / 0.45), sc = k * (1 + 0.22 * Math.sin(k * Math.PI));
+      const text = `${race.jp ? '🏆 ' : ''}+${race.win}まい`;
+      ctx.save(); ctx.translate(W / 2, H / 2 - 150); ctx.scale(sc, sc);
+      ctx.font = `bold 46px ${FONT}`;
+      const tw = ctx.measureText(text).width, w = tw + 120;
+      pill(-w / 2, -40, w, 80, 'rgba(232,71,127,.95)');
+      const cx = -w / 2 + 46;                                   // コイン
+      ctx.fillStyle = '#b8860b'; ctx.beginPath(); ctx.arc(cx, 2, 29, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(cx, 0, 28, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#e0a800'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, 0, 21, 0, 7); ctx.stroke();
+      ctx.fillStyle = '#b8860b'; ctx.font = 'bold 28px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('★', cx, 2);
+      ctx.fillStyle = '#fff'; ctx.font = `bold 46px ${FONT}`; ctx.textAlign = 'left'; ctx.fillText(text, cx + 42, 3);
+      ctx.restore();
+    }
+    if (caption) {
+      const a = Math.min(1, caption.t / 0.2, (caption.life - caption.t) / 0.4);
+      if (a > 0) {
+        const text = '🎤 ' + caption.text;
+        let fs = 21; ctx.font = `bold ${fs}px ${FONT}`;
+        while (ctx.measureText(text).width > W - 80 && fs > 12) { fs--; ctx.font = `bold ${fs}px ${FONT}`; }
+        const w = ctx.measureText(text).width + 40;
+        ctx.globalAlpha = a;
+        pill(W / 2 - w / 2, H - 62, w, 44, 'rgba(43,42,38,.86)');
+        ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, W / 2, H - 39);
+        ctx.globalAlpha = 1;
+      }
+    }
+    if (phase === 'bet' && cam.z < 1.08) {
+      // パドック：きょうの うまと ちょうしを みせる
+      ctx.fillStyle = 'rgba(255,253,247,.93)'; ctx.beginPath(); ctx.roundRect(166, 146, 568, 228, 16); ctx.fill();
+      ctx.fillStyle = '#2b2a26'; ctx.font = `bold 15px ${FONT}`; ctx.textAlign = 'center';
+      ctx.fillText('パドック　きょうの うまと ちょうし', W / 2, 164);
+      for (let i = 0; i < N; i++) {
+        const x = 166 + 47.3 + i * 94.7, cd = race.cond[i], lv = CONDS.indexOf(cd);
+        const bob = lv === 0 ? -Math.abs(Math.sin(clock * 6 + i)) * 7 : lv === 1 ? -Math.abs(Math.sin(clock * 3.2 + i)) * 3 : 0;
+        const sway = lv === 3 ? Math.sin(clock * 1.1 + i) * 0.07 : lv === 0 ? Math.sin(clock * 6 + i) * 0.03 : 0;
+        ctx.save(); ctx.translate(x, 250 + bob); ctx.scale(2, 2);
+        drawHorse(i, 0, 0, -Math.PI / 2 + sway, false, clock * (lv === 0 ? 2.5 : lv === 3 ? 0.4 : 1));
+        ctx.restore();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#2b2a26'; ctx.font = `bold 14px ${FONT}`; ctx.fillText(HORSES[i].name, x, 324);
+        ctx.fillStyle = cd.color; ctx.font = `bold 12px ${FONT}`; ctx.fillText(cd.icon + cd.label, x, 342);
+        ctx.fillStyle = '#6b675c'; ctx.font = `bold 11px ${FONT}`; ctx.fillText(`ばば${aptMark(aptS(HORSES[i], race.surface))} きょり${aptMark(aptD(HORSES[i], race.dist))}`, x, 360);
+      }
+    }
+    if (phase === 'result') {
+      for (const p of confetti) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.fillRect(-5, -3, 10, 6); ctx.restore(); }
+      ctx.fillStyle = 'rgba(255,253,247,.94)'; ctx.beginPath(); ctx.roundRect(W / 2 - 190, H / 2 - 95, 380, 190, 16); ctx.fill();
+      ctx.strokeStyle = '#c8961e'; ctx.lineWidth = 4; ctx.stroke();
+      ctx.fillStyle = '#2b2a26'; ctx.textAlign = 'center'; ctx.font = `bold 24px ${FONT}`;
+      ctx.fillText('けっか はっぴょう', W / 2, H / 2 - 60);
+      race.order.slice(0, 3).forEach((h, r) => {
+        const y = H / 2 - 14 + r * 38;
+        ctx.fillStyle = '#2b2a26'; ctx.font = `bold 20px ${FONT}`; ctx.textAlign = 'left';
+        ctx.fillText(`${r + 1}ちゃく`, W / 2 - 130, y);
+        ctx.fillStyle = HORSES[h].color; ctx.beginPath(); ctx.arc(W / 2 - 22, y, 15, 0, 7); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(String(h + 1), W / 2 - 22, y + 1);
+        ctx.fillStyle = '#2b2a26'; ctx.font = `bold 20px ${FONT}`; ctx.textAlign = 'left'; ctx.fillText(HORSES[h].name, W / 2 + 4, y);
+      });
+    }
+  }
+
+  function update(dt) {
+    clock += dt;
+    if (phase !== prevPhase) {
+      if (phase === 'race') {
+        banner = { text: 'スタート！', color: 'rgba(47,125,79,.92)', t: 0, life: 1.6 }; spurtShown = false;
+        Object.assign(comm, { first: false, half: false, corner: false, duel: false, goal: false, late: false, lead: -1 });
+        Snd.setMode('race'); Snd.gate(); liveKey = ''; RL.on = false; RL.res = null; RL.used = 0;
+        if (race.weather.key === 'bubble') say(`あわあわの なか ${race.dist}m、スタート！`, `泡がいっぱいの中、${race.dist}メートル、スタートしました！`);
+        else if (race.weather.key === 'sweets') say(`おかしが ふる なか ${race.dist}m、スタート！`, `お菓子が降る中、${race.dist}メートル、スタートしました！`);
+        else if (race.weather.key === 'meteor') say(`りゅうせいぐんの なか ${race.dist}m、スタート！`, `流星群の中、${race.dist}メートル、スタートしました！`);
+        else if (race.weather.key === 'rain') say(`あめの なか ${race.dist}m、スタート！`, `雨の中、${race.dist}メートル、スタートしました！`);
+        else if (race.weather.key === 'snow') say(`ゆきの なか ${race.dist}m、スタート！`, `雪の中、${race.dist}メートル、スタートしました！`);
+        else say(`${race.dist}m、スタートしました！`, `${race.dist}メートル、スタートしました！`);
+      }
+      if (phase === 'result') { Snd.setMode('result'); resultT = 0; }
+      if (phase === 'result') confetti = Array.from({ length: 70 }, () => ({ x: rand() * W, y: -rand() * H, a: rand() * 6, va: (rand() - 0.5) * 3, vy: 60 + rand() * 70, vx: (rand() - 0.5) * 30, c: CROWD_COLORS[Math.floor(rand() * CROWD_COLORS.length)] }));
+      if (phase === 'bet') {
+        confetti = []; dust.length = 0; Snd.setMode('bet');
+        for (let i = 0; i < N; i++) { lat[i] = gateLat(i); latV[i] = 0; }
+        const hot = race.cond.findIndex(c => c === CONDS[0]);
+        if (race.gp) say('つぎは グランプリ！ はいとうが 1.2ばい！', '次はグランプリレース！ 配当が1.2倍です！');
+        else if (hot >= 0) say(`つぎの レース！ ${nmK(hot)}が ぜっこうちょう！`, `次のレースです！ ${nmS(hot)}が、絶好調！`);
+        else say('つぎの レース！ どの うまが かつかな？', '次のレースです！ どの馬が勝つかな？');
+      }
+      prevPhase = phase;
+    }
+    if (banner) { banner.t += dt; if (banner.t > banner.life) banner = null; }
+    if (caption) { caption.t += dt; if (caption.t > caption.life) caption = null; }
+    comm.t += dt; resultT += dt;
+    for (const p of confetti) { p.y += p.vy * dt; p.x += p.vx * dt; p.a += p.va * dt; }
+    for (let k = dust.length - 1; k >= 0; k--) { const d = dust[k]; d.life -= dt * 1.4; d.r += dt * 9; if (d.life <= 0) dust.splice(k, 1); }
+
+    let tx = W / 2, ty = H / 2, tz = 1;
+    if (phase !== 'bet' && race.T) {
+      const pts = HORSES.map((_, i) => horsePt(i)), lead = ranking()[0], lp = pos(lead);
+      const mx = pts.reduce((s, p) => s + p.x, 0) / N, my = pts.reduce((s, p) => s + p.y, 0) / N;
+      tx = mx * 0.45 + pts[lead].x * 0.55; ty = my * 0.45 + pts[lead].y * 0.55;
+      tz = phase === 'race' ? (lp > race.spurtAt ? 2.7 : 2.1) : 2.3;
+      if (phase === 'race') {
+        updateRoulette(dt, lp);
+        // よこの うごき：うちへ よる・ふらつく・さいごは そとから ぬく・ぶつかりそうなら よける
+        const dd = HORSES.map((_, i) => pos(i) * race.Lw);
+        for (let i = 0; i < N; i++) {
+          const ph = race.phaseOff[i], pi = pos(i);
+          let tgt = 12 + 18 * (0.5 + 0.5 * Math.sin(raceT * 0.45 + ph)) + 7 * Math.sin(raceT * 1.25 + ph * 2.3);
+          if (pi > race.spurtAt - 0.06 && race.style[i].exp > 1) tgt += 36;      // さし・おいこみは そとへ もちだす
+          if (raceT < 1.2) tgt = gateLat(i);                                      // スタート ちょくごは まっすぐ
+          let v = (tgt - lat[i]) * 1.4;
+          for (let j = 0; j < N; j++) {
+            if (j === i) continue;
+            const gap = Math.abs(dd[i] - dd[j]), reach = halfL(i) + halfL(j) + 28;
+            if (gap > reach) continue;
+            const need = halfW(i) + halfW(j) + 5, dl = lat[i] - lat[j] || (i > j ? 0.1 : -0.1);
+            if (Math.abs(dl) < need) v += Math.sign(dl) * (need - Math.abs(dl)) * 9 * (1 - gap / (reach * 2));   // ちかづく まえから よけはじめる
+          }
+          v = Math.max(-30, Math.min(30, v));
+          latV[i] += (v - latV[i]) * Math.min(1, dt * 6);
+          lat[i] += latV[i] * dt;
+        }
+        separate(dd);
+        const second = ranking()[1], nm = HORSES[lead].name, nm2 = HORSES[second].name;
+        if (liveKey !== lead + '-' + second) { liveKey = lead + '-' + second; renderMyBets(); }   // じゅんいが かわったら ピンクも かえる
+        if (!comm.goal && raceT >= Math.min(...race.T)) {
+          comm.goal = true; Snd.goal();
+          const srt = race.T.slice().sort((x, y) => x - y); race.photo = srt[1] - srt[0] < 0.33;   // にんじんで タイムが かわるので ここで きめる
+          const wn = race.order[0];
+          if (race.photo) { banner = { text: 'しゃしんはんてい！', color: 'rgba(43,42,38,.9)', t: 0, life: 2.2 }; say('ならんで ゴール！ しゃしんはんてい！', '並んでゴール！ 写真判定です！'); }
+          else say(`ゴール！ かったのは ${nmK(wn)}！`, `ゴール！ 勝ったのは、${nmS(wn)}！`);
+        } else if (comm.goal) {
+          // ゴールの あとは しゃべらない
+        } else if (lp > race.spurtAt && !spurtShown) {
+          spurtShown = true; comm.lead = lead; banner = { text: 'ラストスパート！', color: 'rgba(192,57,43,.92)', t: 0, life: 1.8 };
+          Snd.setSpurt();
+          say(`さあ さいごの ちょくせん！ ${nm} にげる！ ${nm2} せまる！`, `さあ最後の直線！ ${nm}逃げる！ ${nm2}迫る！`);
+        } else if (!comm.duel && lp > race.duelAt) {
+          comm.duel = true; comm.lead = lead;
+          say(`${nm}か！ ${nm2}か！`, `${nm}か！ ${nm2}か！`);
+        } else if (race.late >= 0 && !comm.late && raceT > 0.7) {
+          comm.late = true;
+          say(`${nmK(race.late)} でおくれた！`, `${nmS(race.late)}、出遅れました！`);
+        } else if (!comm.first && raceT > 2.2) {
+          comm.first = true; comm.lead = lead;
+          say(`せんとうは ${nmK(lead)}！`, `先頭は、${nmS(lead)}！`);
+        } else if (!comm.half && lp > 0.45 && comm.t > 1.4) {
+          comm.half = true; comm.lead = lead;
+          say(`こうはんせん！ せんとう ${nmK(lead)}、2ばんて ${nmK(second)}！`, `レースは後半戦！ 先頭は${nmS(lead)}。2番手に、${nmS(second)}！`);
+        } else if (!comm.corner && lp > race.cornerAt && lp < race.spurtAt && comm.t > 1.4) {
+          comm.corner = true; comm.lead = lead;
+          say('さいごの コーナーを まわる！', '最後のコーナーを回ります！');
+        } else if (comm.first && lead !== comm.lead && comm.t > 2.4 && lp < race.duelAt) {
+          comm.lead = lead;
+          say(`${nmK(lead)}が せんとうに たった！`, `${nmS(lead)}が、先頭に立った！`);
+        }
+        pts.forEach((p, i) => {
+          if (raceT < race.T[i] && rand() < dt * (race.surface === 'dirt' ? 42 : 22) && dust.length < 320)
+            dust.push({ x: p.x - Math.cos(p.a) * 16 + (rand() - 0.5) * 6, y: p.y - Math.sin(p.a) * 16 + (rand() - 0.5) * 6, r: 2 + rand() * 2, life: 1 });
+        });
+      }
+    }
+    if (phase === 'bet') for (let i = 0; i < N; i++) { lat[i] = gateLat(i); latV[i] = 0; }
+    const k = Math.min(1, dt * 3.2);
+    cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; cam.z += (tz - cam.z) * Math.min(1, dt * 2.2);
+  }
+
+  // よこから みた うま（みぎむき・あしもとが y=68 くらい）。flip = ひだりむきに うらがえっている とき
+  function drawHorseSide(i, t, lv, flip) {
+    const h = HORSES[i], c = h.coat, b = race.style[i].body, E = Math.PI * 2;
+    const L = 62 * b[0], Ry = 27 * (0.75 + b[1] * 0.25) * (b[1] > 1.1 ? 1.12 : 1);   // からだの ながさ・ふとさは きゃくしつで かわる
+    const el = (x, y, rx, ry, rot) => { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot || 0, 0, E); ctx.fill(); };
+    const step = k => Math.sin(t * 3 + k * 1.7) * (lv === 3 ? 0.06 : 0.16), droop = lv === 3 ? 10 : 0, nod = Math.sin(t * 2) * 2;
+    const leg = (x, k, far) => {
+      ctx.save(); ctx.translate(x, Ry * 0.55); ctx.rotate(step(k));
+      ctx.strokeStyle = far ? c.dark : c.coat; ctx.lineWidth = 9; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(far ? 2 : -1, 26); ctx.lineTo(0, 50 - Ry * 0.3); ctx.stroke();
+      ctx.fillStyle = '#3a2c22'; ctx.beginPath(); ctx.roundRect(-6, 46 - Ry * 0.3, 12, 8, 3); ctx.fill();   // ひづめ
+      ctx.restore();
+    };
+    ctx.lineJoin = 'round';
+    // しっぽ
+    ctx.strokeStyle = c.mane; ctx.lineWidth = 9; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-L + 4, -8); ctx.quadraticCurveTo(-L - 26, -4 + Math.sin(t * 2.2) * 6, -L - 20 + Math.sin(t * 2.2) * 5, 34); ctx.stroke();
+    // むこうがわの あし
+    leg(-L * 0.62, 0, true); leg(L * 0.6, 1, true);
+    // どう
+    ctx.fillStyle = c.coat; el(0, 0, L, Ry);
+    ctx.fillStyle = c.dark; ctx.globalAlpha *= 0.35; el(-4, Ry * 0.45, L * 0.8, Ry * 0.45); ctx.globalAlpha /= 0.35;
+    // てまえの あし
+    leg(-L * 0.74, 2, false); leg(L * 0.72, 3, false);
+    // くび と あたま
+    const nx = L * 0.78, hx = nx + 34, hy = -50 + droop + nod;
+    ctx.fillStyle = c.coat; ctx.beginPath();
+    ctx.moveTo(nx - 22, -Ry * 0.55); ctx.lineTo(hx - 22, hy - 4); ctx.lineTo(hx + 4, hy + 12); ctx.lineTo(nx + 14, Ry * 0.25); ctx.closePath(); ctx.fill();
+    ctx.save(); ctx.translate(hx, hy); ctx.rotate(0.5);
+    el(10, 2, 23, 13);                                           // かお
+    ctx.fillStyle = c.dark; el(28, 4, 9, 9);                      // はなさき
+    if (c.blaze) { ctx.fillStyle = '#fff'; el(10, -6, 15, 3.5); } // はなすじの しろ
+    ctx.fillStyle = '#2a211b'; el(31, 2, 1.8, 1.4);               // はなの あな
+    ctx.fillStyle = '#fff'; el(2, -2, 5, 5.4); ctx.fillStyle = '#1d1712'; el(3, -1.6, 3.4, 4); ctx.fillStyle = '#fff'; el(4.2, -3, 1.2, 1.2);   // め
+    if (lv === 3) { ctx.strokeStyle = c.dark; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-3, -6); ctx.lineTo(7, -4); ctx.stroke(); }   // ねむそうな まぶた
+    ctx.fillStyle = c.coat; ctx.beginPath(); ctx.moveTo(-12, -8); ctx.lineTo(-10, -26); ctx.lineTo(-1, -11); ctx.closePath(); ctx.fill();    // みみ
+    ctx.fillStyle = c.dark; ctx.beginPath(); ctx.moveTo(-10, -10); ctx.lineTo(-9.5, -20); ctx.lineTo(-4, -11); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    // たてがみ
+    ctx.strokeStyle = c.mane; ctx.lineWidth = 10; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(hx - 20, hy - 8); ctx.quadraticCurveTo(nx - 4, -Ry - 16, nx - 26, -Ry * 0.7); ctx.stroke();
+    // ゼッケン（ばんごうは うらがえっても よめる むきに）
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(-24, -Ry - 3, 46, Ry + 14, 5); ctx.fill();
+    ctx.fillStyle = h.color; ctx.beginPath(); ctx.roundRect(-21, -Ry, 40, Ry + 8, 4); ctx.fill();
+    ctx.save(); ctx.translate(-1, -Ry * 0.5 + 5); if (flip) ctx.scale(-1, 1);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 24px "Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(i + 1, 0, 0);
+    ctx.restore();
+  }
+
+  // ---- 3D：まるい ぶひんを くみあわせた うまと、コースの けしきを ひかりを あてて えがく ----
+  function make3D(w, h) {
+    const cv3 = document.createElement('canvas'); cv3.width = w; cv3.height = h;
+    const gl = cv3.getContext('webgl', { antialias: true, alpha: true, preserveDrawingBuffer: true });
+    if (!gl) return null;
+    const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec3 p; uniform mat4 uMVP, uM; uniform mat3 uN; varying vec3 vN, vW; void main(){ vW=(uM*vec4(p,1.)).xyz; vN=uN*p; gl_Position=uMVP*vec4(p,1.); }'));
+    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision mediump float; uniform vec3 uC, uEye; uniform float uGloss, uFlat; varying vec3 vN, vW;
+      void main(){ if (uFlat > .5) { gl_FragColor = vec4(uC, 1.); return; }
+        vec3 n=normalize(vN), L=normalize(vec3(.45,.8,.6)), v=normalize(uEye-vW), h=normalize(L+v);
+        float d=dot(n,L)*.5+.5; float spec=pow(max(dot(n,h),0.),42.)*uGloss; float rim=pow(1.-max(dot(n,v),0.),3.)*.22;
+        vec3 col=uC*(.42+.7*d*d)*(.84+.16*clamp(n.y*.5+.5,0.,1.)) + spec + rim*vec3(1.,.95,.85);
+        gl_FragColor=vec4(col,1.); }`));
+    gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+    gl.useProgram(pr);
+    // たまの かたち（のばして つかう）
+    const vs = [], ix = [], LA = 14, LO = 20;
+    for (let a = 0; a <= LA; a++) for (let o = 0; o <= LO; o++) { const th = a / LA * Math.PI, ph = o / LO * Math.PI * 2; vs.push(Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)); }
+    for (let a = 0; a < LA; a++) for (let o = 0; o < LO; o++) { const q = a * (LO + 1) + o; ix.push(q, q + LO + 1, q + 1, q + 1, q + LO + 1, q + LO + 2); }
+    const vbS = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vbS); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vs), gl.STATIC_DRAW);
+    const ibS = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibS); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix), gl.STATIC_DRAW);
+    const ap = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(ap);
+    const U = n => gl.getUniformLocation(pr, n), uMVP = U('uMVP'), uM = U('uM'), uN = U('uN'), uC = U('uC'), uEye = U('uEye'), uGloss = U('uGloss'), uFlat = U('uFlat');
+    gl.clearColor(0, 0, 0, 0);
+    // ぎょうれつ（たて ならび）
+    const mul = (a, b) => { const r = new Array(16); for (let c = 0; c < 4; c++) for (let q = 0; q < 4; q++) r[c * 4 + q] = a[q] * b[c * 4] + a[4 + q] * b[c * 4 + 1] + a[8 + q] * b[c * 4 + 2] + a[12 + q] * b[c * 4 + 3]; return r; };
+    const T = (x, y, z) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1], S = (x, y, z) => [x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, 0, 0, 0, 1];
+    const RZ = a => { const c = Math.cos(a), q = Math.sin(a); return [c, q, 0, 0, -q, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; };
+    const RY = a => { const c = Math.cos(a), q = Math.sin(a); return [c, 0, -q, 0, 0, 1, 0, 0, q, 0, c, 0, 0, 0, 0, 1]; };
+    const RX = a => { const c = Math.cos(a), q = Math.sin(a); return [1, 0, 0, 0, 0, c, q, 0, 0, -q, c, 0, 0, 0, 0, 1]; };
+    const I = T(0, 0, 0), about = (x, y, z, R) => mul(T(x, y, z), mul(R, T(-x, -y, -z)));
+    let VP = I, focal = 1;
+    function setCam(eye, tgt, fov, near, far) {
+      let z = [eye[0] - tgt[0], eye[1] - tgt[1], eye[2] - tgt[2]]; const zl = Math.hypot(...z); z = z.map(v => v / zl);
+      let x = [z[2], 0, -z[0]]; const xl = Math.hypot(...x); x = x.map(v => v / xl); const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
+      const d = v => -(v[0] * eye[0] + v[1] * eye[1] + v[2] * eye[2]);
+      const view = [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, d(x), d(y), d(z), 1], t = 1 / Math.tan(fov / 2);
+      VP = mul([t * h / w, 0, 0, 0, 0, t, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0], view);
+      focal = t * h / 2; gl.uniform3fv(uEye, eye);
+    }
+    function begin() { gl.viewport(0, 0, w, h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); }
+    // がめんの どこに うつるか（2Dの もじや バッジを かさねる ため）
+    function project(x, y, z) {
+      const cw = VP[3] * x + VP[7] * y + VP[11] * z + VP[15];
+      return { x: ((VP[0] * x + VP[4] * y + VP[8] * z + VP[12]) / cw * 0.5 + 0.5) * w, y: (0.5 - (VP[1] * x + VP[5] * y + VP[9] * z + VP[13]) / cw * 0.5) * h, s: focal / cw, w: cw };
+    }
+    const rgb = hx => [parseInt(hx.slice(1, 3), 16) / 255, parseInt(hx.slice(3, 5), 16) / 255, parseInt(hx.slice(5, 7), 16) / 255];
+    // たいらな もの（じめん・コース）
+    function flatMesh(tris) { const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(tris), gl.STATIC_DRAW); return { buf, n: tris.length / 3 }; }
+    function flats(list) {   // [[mesh, いろ], ...] を うしろから じゅんに ぬる
+      gl.disable(gl.DEPTH_TEST); gl.uniform1f(uFlat, 1);
+      gl.uniformMatrix4fv(uM, false, I); gl.uniformMatrix4fv(uMVP, false, VP);
+      for (const [m, col] of list) { gl.bindBuffer(gl.ARRAY_BUFFER, m.buf); gl.vertexAttribPointer(ap, 3, gl.FLOAT, false, 0, 0); gl.uniform3fv(uC, col); gl.drawArrays(gl.TRIANGLES, 0, m.n); }
+    }
+    function balls() { gl.enable(gl.DEPTH_TEST); gl.uniform1f(uFlat, 0); gl.bindBuffer(gl.ARRAY_BUFFER, vbS); gl.vertexAttribPointer(ap, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibS); }
+    function ball(x, y, z, sx, sy, sz, col, gloss) {   // まわさない たま
+      const m = [sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, sz, 0, x, y, z, 1];
+      gl.uniformMatrix4fv(uM, false, m); gl.uniformMatrix4fv(uMVP, false, mul(VP, m));
+      gl.uniformMatrix3fv(uN, false, [1 / sx, 0, 0, 0, 1 / sy, 0, 0, 0, 1 / sz]);
+      gl.uniform3fv(uC, col); gl.uniform1f(uGloss, gloss || 0);
+      gl.drawElements(gl.TRIANGLES, ix.length, gl.UNSIGNED_SHORT, 0);
+    }
+    // うま 1とう。root = おきばしょ・むき・おおきさ。o = { lv: ちょうし, run: はしっている, jockey: きしゅを のせる }
+    function horse(root0, i, t, o) {
+      const hh = HORSES[i], c = hh.coat, b = race.style[i].body, lv = o.lv === undefined ? 2 : o.lv, run = !!o.run;
+      const coat = rgb(c.coat), dark = rgb(c.dark), mane = rgb(c.mane), num = rgb(hh.color), white = [1, 1, 1], black = [0.1, 0.08, 0.07], hoof = [0.2, 0.15, 0.12];
+      const k = b[0] < 0.9 ? 0.86 : 1, f = 0.72 + b[1] * 0.3;                      // にげ＝ちいさい、おいこみ＝ふとい
+      const hop = run ? Math.abs(Math.sin(t * 7.5)) * 0.22 : lv === 0 ? Math.abs(Math.sin(t * 5)) * 0.16 : lv === 1 ? Math.abs(Math.sin(t * 3)) * 0.06 : 0;
+      const root = mul(root0, mul(T(0, hop, 0), mul(RZ(run ? Math.sin(t * 15) * 0.05 : 0), S(k, k, k))));
+      const put = (G, x, y, z, sx, sy, sz, col, rz, gloss, rx) => {
+        let m = mul(T(x, y, z), mul(RZ(rz || 0), mul(RX(rx || 0), S(sx, sy, sz)))); m = mul(root, mul(G, m));
+        const s0 = sx * sx, s1 = sy * sy, s2 = sz * sz;
+        gl.uniformMatrix4fv(uM, false, m); gl.uniformMatrix4fv(uMVP, false, mul(VP, m));
+        gl.uniformMatrix3fv(uN, false, [m[0] / s0, m[1] / s0, m[2] / s0, m[4] / s1, m[5] / s1, m[6] / s1, m[8] / s2, m[9] / s2, m[10] / s2]);
+        gl.uniform3fv(uC, col); gl.uniform1f(uGloss, gloss === undefined ? 0.3 : gloss);
+        gl.drawElements(gl.TRIANGLES, ix.length, gl.UNSIGNED_SHORT, 0);
+      };
+      const lite = !!o.lite;   // レースちゅうは こまかい ぶひんを へらして かるくする
+      // どう
+      put(I, 0, 1.2, 0, 0.92, 0.56 * f, 0.5 * f, coat);
+      put(I, 0.58, 1.26, 0, 0.5, 0.58 * f, 0.47 * f, coat);
+      put(I, -0.62, 1.26, 0, 0.55, 0.6 * f, 0.5 * f, coat);
+      if (!lite) put(I, 0, 0.98, 0, 0.8, 0.4 * f, 0.42 * f, dark, 0, 0.1);            // おなかの かげいろ
+      // ゼッケン
+      put(I, -0.02, 1.24, 0, 0.36, 0.585 * f, 0.525 * f, white, 0, 0.15);
+      put(I, -0.02, 1.25, 0, 0.3, 0.6 * f, 0.54 * f, num, 0, 0.25);
+      // あし（はしる ときは おおきく ふる）
+      const spd = run ? 15 : lv === 0 ? 5 : lv === 3 ? 1.2 : 2.6, amp = run ? 0.85 : lv === 3 ? 0.07 : 0.2;
+      [[0.62, 0.27, 0], [0.62, -0.27, run ? 0.5 : 2], [-0.66, 0.29, run ? 3.2 : 3], [-0.66, -0.29, run ? 3.7 : 1]].forEach(([x, z, ph]) => {
+        const G = about(x, 1.05, z, RZ(Math.sin(t * spd + ph * (run ? 1 : 1.6)) * amp));
+        put(G, x, 0.78, z, 0.19, 0.42, 0.19, coat);
+        put(G, x, 0.36, z, 0.125, 0.3, 0.125, coat);
+        put(G, x, 0.09, z, 0.165, 0.1, 0.175, hoof, 0, 0.5);
+      });
+      // しっぽ（はしる ときは うしろへ なびく）
+      const sw = Math.sin(t * (run ? 9 : 2.4)) * (run ? 0.12 : 0.22);
+      const Gt = about(-1.08, 1.5, 0, mul(RX(sw), RZ(run ? -1.0 : -0.25 + Math.sin(t * 1.7) * 0.06)));
+      put(Gt, -1.14, 1.42, 0, 0.16, 0.2, 0.16, mane); put(Gt, -1.26, 1.14, 0, 0.17, 0.3, 0.17, mane);
+      put(Gt, -1.32, 0.78, 0, 0.15, 0.3, 0.15, mane); if (!lite) put(Gt, -1.3, 0.48, 0, 0.1, 0.2, 0.1, mane);
+      // くび と あたま（はしる ときは まえへ のばす／いまいちの ときは うなだれる）
+      const Gh = about(0.72, 1.5, 0, RZ(run ? -0.3 + Math.sin(t * 15) * 0.07 : (lv === 3 ? -0.42 : 0) + Math.sin(t * 2) * 0.035));
+      put(Gh, 1.0, 1.82, 0, 0.34, 0.62, 0.3, coat, -0.5);
+      put(Gh, 1.36, 2.36, 0, 0.5, 0.44, 0.42, coat);
+      put(Gh, 1.8, 2.2, 0, 0.34, 0.28, 0.3, coat);
+      put(Gh, 1.98, 2.17, 0, 0.2, 0.2, 0.24, dark, 0, 0.15);
+      if (!lite) { put(Gh, 2.12, 2.22, 0.1, 0.035, 0.045, 0.035, black, 0, 0); put(Gh, 2.12, 2.22, -0.1, 0.035, 0.045, 0.035, black, 0, 0); }
+      if (c.blaze) put(Gh, 1.66, 2.52, 0, 0.3, 0.07, 0.11, white, -0.55, 0.1);
+      for (const z of [1, -1]) {
+        put(Gh, 1.58, 2.44, z * 0.3, 0.13, 0.15, 0.1, white, 0, 0.6);
+        put(Gh, 1.61, 2.43, z * 0.355, 0.085, lv === 3 && !run ? 0.06 : 0.105, 0.06, black, 0, 0.9);
+        if (!lite) { put(Gh, 1.64, 2.48, z * 0.4, 0.028, 0.028, 0.022, white, 0, 0); put(Gh, 1.74, 2.2, z * 0.265, 0.1, 0.065, 0.05, [1, 0.62, 0.68], 0, 0); }
+        put(Gh, 1.14, 2.82, z * 0.2, 0.09, 0.24, 0.08, coat, 0.25, 0.3, z * -0.25);
+        if (!lite) put(Gh, 1.17, 2.8, z * 0.215, 0.05, 0.16, 0.05, [1, 0.72, 0.74], 0.25, 0, z * -0.25);
+      }
+      [[1.3, 2.84, 0.17], [1.08, 2.62, 0.2], [0.94, 2.34, 0.2], [0.82, 2.04, 0.19], [0.72, 1.78, 0.17]].forEach(([x, y, r]) => put(Gh, x, y, 0, r, r * 1.15, r * 0.8, mane, -0.5, 0.2));
+      put(Gh, 1.5, 2.8, 0, 0.17, 0.13, 0.15, mane, -0.4, 0.2);
+      // きしゅ（レースの ときだけ。あしは からだに そわせる）
+      if (o.jockey) {
+        const Gj = about(0, 1.7, 0, RZ(run ? -0.5 : -0.12));
+        put(Gj, 0.0, 2.05, 0, 0.22, 0.3, 0.22, num);
+        put(Gj, 0.04, 2.5, 0, 0.19, 0.19, 0.19, [0.96, 0.82, 0.7], 0, 0.15);
+        put(Gj, 0.03, 2.58, 0, 0.205, 0.14, 0.205, num); put(Gj, 0.19, 2.54, 0, 0.13, 0.035, 0.14, num);
+        for (const z of [1, -1]) { put(Gj, 0.06, 1.78, z * 0.36 * f, 0.09, 0.22, 0.08, white, 0.3, 0.15); put(Gj, 0.22, 2.02, z * 0.2, 0.19, 0.07, 0.07, num, -0.5); }
+      }
+    }
+    return { cv: cv3, setCam, begin, project, flatMesh, flats, balls, ball, horse, rgb, mul, T, S, RY };
+  }
+  // しょうかい用（ましかく）と レース用（がめんと おなじ かたち）
+  const H3 = (() => {
+    const g = make3D(720, 720); if (!g) return null;
+    return { cv: g.cv, render(i, ang, t, lv) { g.setCam([0, 2.5, 7.6], [0.15, 1.42, 0], 0.62, 0.5, 40); g.begin(); g.balls(); g.horse(g.RY(ang), i, t, { lv }); } };
+  })();
+  const S3 = (() => {
+    const g = make3D(W, H); if (!g) return null;
+    // コースの かたち（スタジアムがた）を たいらな めんに する。2Dの (x, y) を 3Dの (x, 0, z) に おく
+    const loop = r => { const pts = []; for (let k = 0; k <= 24; k++) { const th = -Math.PI / 2 + k / 24 * Math.PI; pts.push([CX + HL + r * Math.cos(th), CY + r * Math.sin(th)]); }
+      for (let k = 0; k <= 24; k++) { const th = Math.PI / 2 + k / 24 * Math.PI; pts.push([CX - HL + r * Math.cos(th), CY + r * Math.sin(th)]); } return pts; };
+    const disc = r => { const pt = loop(r), o = []; pt.forEach((q, k) => { const n = pt[(k + 1) % pt.length]; o.push(CX, 0, CY, q[0], 0, q[1], n[0], 0, n[1]); }); return g.flatMesh(o); };
+    const ring = (r1, r2) => { const a = loop(r1), b = loop(r2), o = []; a.forEach((q, k) => { const k2 = (k + 1) % a.length; o.push(q[0], 0, q[1], b[k][0], 0, b[k][1], b[k2][0], 0, b[k2][1], q[0], 0, q[1], b[k2][0], 0, b[k2][1], a[k2][0], 0, a[k2][1]); }); return g.flatMesh(o); };
+    const quad = (x0, z0, x1, z1) => [x0, 0, z0, x1, 0, z0, x1, 0, z1, x0, 0, z0, x1, 0, z1, x0, 0, z1];
+    const M = {
+      ground: g.flatMesh(quad(-3000, -3000, 3900, 2400)), apron: disc(R_OUT + 7), track: disc(R_OUT), infield: disc(R_IN),
+      lanes: [0, 2].map(k => ring(R_IN + k * 25, R_IN + (k + 1) * 25)), railO: ring(R_OUT - 1.6, R_OUT + 1.6), railI: ring(R_IN - 1.6, R_IN + 1.6),
+      standA: g.flatMesh(quad(112, 496, 788, 566)), standB: g.flatMesh(quad(118, 500, 782, 562)),
+      goalW: null, goalB: null,
+    };
+    const gw = [], gb = [];
+    for (let r = 0; r < (R_OUT - R_IN) / 5; r++) for (let c = 0; c < 2; c++) ((r + c) % 2 ? gb : gw).push(...quad(GOAL_WX - 5 + c * 5, CY + R_IN + r * 5, GOAL_WX + c * 5, CY + R_IN + r * 5 + 5));
+    M.goalW = g.flatMesh(gw); M.goalB = g.flatMesh(gb);
+    const mix = (c, d, k) => c.map((v, q) => v + (d[q] - v) * k);
+    const PAL = { space: ['#e58f5a', '#7fd0c4', '#e6c86a', '#c58bff', '#f08aa5'], sea: ['#ff8fa3', '#ffb347', '#c58bff', '#6fe0c0'], candy: ['#ff7fb0', '#7fc8ff', '#ffc94d', '#b98cff'] };
+    const POND = { turf: '#6dbbe3', space: '#7a5ce0', sea: '#78d7f5', candy: '#ff9fc0' };
+    function render(t, running) {
+      const th = race.theme, key = th.key, surf = g.rgb(race.surface === 'dirt' ? th.dirt : th.turf);
+      // ななめ うえから おいかける カメラ。ちかづくほど ひくく かまえる
+      const zf = cam.z, dist = 880 / zf, pitch = (60 - Math.min(1.7, zf - 1) * 13) * Math.PI / 180;
+      g.setCam([cam.x, dist * Math.sin(pitch), cam.y + dist * Math.cos(pitch)], [cam.x, 0, cam.y], 0.62, 8, 6000);
+      g.begin();
+      g.flats([[M.ground, g.rgb(th.bg)], [M.standA, g.rgb(th.stand[0])], [M.standB, g.rgb(th.stand[1])], [M.apron, g.rgb(th.apron)], [M.track, surf],
+        [M.lanes[0], mix(surf, [1, 1, 1], 0.1)], [M.lanes[1], mix(surf, [1, 1, 1], 0.1)], [M.infield, g.rgb(th.infield)],
+        [M.railO, g.rgb(th.rail)], [M.railI, g.rgb(th.rail)], [M.goalW, [1, 1, 1]], [M.goalB, [0.13, 0.13, 0.13]]]);
+      g.balls();
+      // まんなかの いけ と かざり
+      g.ball(CX - 50, 0.2, CY + 8, 78, 0.8, 36, g.rgb(POND[key]), 0.5);
+      flowers.forEach((f, k) => {
+        if (Math.hypot((f.x - CX + 50) / 84, (f.y - CY - 8) / 42) < 1) return;
+        const col = key === 'turf' ? g.rgb(f.c) : key === 'space' ? (k % 3 ? [1, 1, 1] : [1, 0.89, 0.48]) : key === 'sea' ? [0.9, 0.98, 1] : g.rgb(PAL.candy[k % 4]);
+        g.ball(f.x, key === 'sea' ? 3 + (t * 10 + k * 13) % 30 : 2, f.y, 2.2, 2.2, 2.2, col, 0.4);
+      });
+      if (key === 'space') skyStars.forEach((st, k) => { if (k % 2) g.ball(st.x, 1, st.y, st.r * 1.6, 0.6, st.r * 1.6, [1, 1, 1], 0); });
+      // まわりの けしき（き・わくせい・サンゴ・キャンディ）
+      trees.forEach((tr, k) => {
+        const r = tr.r;
+        if (key === 'turf') { g.ball(tr.x, r * 0.5, tr.y, r * 0.22, r * 0.6, r * 0.22, [0.42, 0.29, 0.18], 0); g.ball(tr.x, r * 1.25, tr.y, r, r * 0.95, r, [0.2, 0.47, 0.24], 0.05); g.ball(tr.x - r * 0.2, r * 1.75, tr.y, r * 0.62, r * 0.6, r * 0.62, [0.27, 0.58, 0.31], 0.05); }
+        else if (key === 'space') { const c = g.rgb(PAL.space[k % 5]), y = r * 1.6 + Math.sin(t * 0.6 + k) * 3; g.ball(tr.x, y, tr.y, r, r, r, c, 0.4); if (k % 3 === 0) g.ball(tr.x, y, tr.y, r * 1.8, r * 0.07, r * 1.8, [1, 0.94, 0.78], 0.2); }
+        else if (key === 'sea') { const c = g.rgb(PAL.sea[k % 4]); for (let q = 0; q < 5; q++) g.ball(tr.x + Math.cos(q * 1.26) * r * 0.5, r * (0.5 + (q % 3) * 0.28), tr.y + Math.sin(q * 1.26) * r * 0.5, r * 0.42, r * (0.6 + (q % 3) * 0.25), r * 0.42, c, 0.3); }
+        else { const c = g.rgb(PAL.candy[k % 4]); g.ball(tr.x, r * 0.6, tr.y, r * 0.1, r * 0.7, r * 0.1, [1, 1, 1], 0.2); g.ball(tr.x, r * 1.6, tr.y, r, r, r * 0.45, c, 0.8); g.ball(tr.x, r * 1.6, tr.y, r * 0.5, r * 0.5, r * 0.5, [1, 1, 1], 0.8); }
+      });
+      // かんきゃく
+      crowd.forEach((p, k) => { if (k % 2) return; const up = running ? Math.abs(Math.sin(t * 5 + p.ph)) * 3 : 0; g.ball(p.x, 4 + (p.y - 506) * 0.35 + up, p.y, 3.4, 4.2, 3.4, g.rgb(p.c), 0.1); });
+      // ゴールの はしら と スタートの せん
+      for (const z of [CY + R_IN - 3, CY + R_OUT + 3]) { g.ball(GOAL_WX, 16, z, 2.2, 16, 2.2, [0.85, 0.2, 0.18], 0.4); g.ball(GOAL_WX, 34, z, 4, 4, 4, [1, 0.85, 0.3], 0.8); }
+      if (phase !== 'result') for (let q = 0; q <= 8; q++) { const sp = trackPoint(-race.Lw + 18, R_IN + 4 + q * (R_OUT - R_IN - 8) / 8); g.ball(sp.x, 0.3, sp.y, 2.6, 0.4, 2.6, [1, 1, 1], 0); }
+      // うま
+      const pts = [];
+      for (let i = 0; i < N; i++) {
+        const p = horsePt(i), run = running && raceT < race.T[i] + 0.5;
+        g.ball(p.x, 0.3, p.y, 17, 0.3, 15, mix(surf, [0, 0, 0], 0.3), 0);   // かげ
+        g.horse(g.mul(g.T(p.x, 0, p.y), g.mul(g.RY(-p.a), g.S(13, 13, 13))), i, t + i * 1.3, { run, jockey: true, lite: true });
+        pts.push(p);
+      }
+      return pts;
+    }
+    return { cv: g.cv, render, project: g.project };
+  })();
+
+  function drawIntro() {
+    const FONT = '"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif';
+    const i = Math.min(N - 1, Math.floor(intro.t / INTRO_SEC)), u = intro.t / INTRO_SEC - i, h = HORSES[i], cd = race.cond[i], lv = CONDS.indexOf(cd), cr = career(h);
+    const fade = Math.max(0, Math.min(1, u * 6, (1 - u) * 6));
+    ctx.fillStyle = 'rgba(22,26,44,.97)'; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.globalAlpha = fade;
+    // スポットライトと うま（1とう ぶんの じかんで ゆっくり 1しゅう まわる）
+    const g = ctx.createRadialGradient(262, 290, 20, 262, 290, 215);
+    g.addColorStop(0, '#fffdf3'); g.addColorStop(0.75, '#f1e7c8'); g.addColorStop(1, 'rgba(241,231,200,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(262, 290, 215, 0, 7); ctx.fill();
+    const bob = lv === 0 ? -Math.abs(Math.sin(clock * 6)) * 9 : lv === 1 ? -Math.abs(Math.sin(clock * 3.2)) * 4 : 0;
+    // よこから みた うま。たてのじくで ゆっくり 1しゅう まわる（みぎむき → うしろ → ひだりむき → まえ）
+    const cs = Math.cos(u * Math.PI * 2), sx = (cs < 0 ? -1 : 1) * Math.max(0.1, Math.abs(cs));
+    if (H3) {            // 3Dで うつす（ななめ まえから はじまって ゆっくり 1しゅう）
+      ctx.fillStyle = 'rgba(90,70,40,.25)'; ctx.beginPath(); ctx.ellipse(262, 436, 150, 30, 0, 0, 7); ctx.fill();
+      H3.render(i, -0.6 + u * Math.PI * 2, clock, lv);
+      ctx.drawImage(H3.cv, 262 - 250, 268 - 250, 500, 500);
+    } else {             // 3Dが つかえない ブラウザでは よこむきの え
+      ctx.fillStyle = 'rgba(90,70,40,.22)'; ctx.beginPath(); ctx.ellipse(262, 428, 36 + 130 * Math.abs(sx), 15, 0, 0, 7); ctx.fill();
+      ctx.save(); ctx.translate(262, 292 + bob); ctx.scale(2 * sx, 2);
+      drawHorseSide(i, clock * (lv === 0 ? 2.4 : lv === 3 ? 0.5 : 1.1), lv, sx < 0);
+      ctx.restore();
+    }
+    // もじ
+    const x = 500; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = h.color; ctx.beginPath(); ctx.arc(x + 26, 92, 26, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = `bold 30px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(i + 1, x + 26, 94); ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffe9a8'; ctx.font = `bold 16px ${FONT}`; ctx.fillText(`「${cr.nick}」`, x + 62, 72);
+    ctx.fillStyle = '#fff'; ctx.font = `bold 44px ${FONT}`; ctx.fillText(h.name, x + 66, 108);
+    pill(x, 150, 214, 42, cd.color); ctx.fillStyle = '#fff'; ctx.font = `bold 23px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(`${cd.icon} ${cd.label}`, x + 107, 172); ctx.textAlign = 'left';
+    const yaruki = [5, 4, 3, 2][lv] - (lv > 0 && (h.name.length + raceNo) % 2 ? 1 : 0);   // やるきは ちょうしに だいたい あう
+    ctx.fillStyle = '#cfd6ea'; ctx.font = `bold 17px ${FONT}`; ctx.fillText('やるき', x, 222);
+    ctx.fillStyle = '#ffd54a'; ctx.font = `bold 24px ${FONT}`; ctx.fillText('★'.repeat(yaruki) + '☆'.repeat(5 - yaruki), x + 66, 222);
+    ctx.fillStyle = '#cfd6ea'; ctx.font = `bold 17px ${FONT}`;
+    ctx.fillText(`${race.style[i].label}・ばば${aptMark(aptS(h, race.surface))}・きょり${aptMark(aptD(h, race.dist))}`, x, 258);
+    ctx.fillText(`${race.pop[i]}ばんにんき（たんしょう ${fmtOdds(race.oddsS[i])}ばい）`, x, 286);
+    ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.beginPath(); ctx.roundRect(x - 12, 312, 384, 150, 14); ctx.fill();
+    ctx.fillStyle = '#ffe9a8'; ctx.font = `bold 15px ${FONT}`; ctx.fillText('これまでの せいせき', x, 334);
+    ctx.fillStyle = '#fff'; ctx.font = `bold 26px ${FONT}`; ctx.fillText(`${cr.runs}せん ${cr.wins}しょう`, x, 368);
+    ctx.font = `bold 17px ${FONT}`; ctx.fillText(`しょうきん ${cr.prize}`, x, 404);
+    ctx.fillText(`おもな かち：${cr.title}`, x, 434);
+    ctx.restore();
+    // なんとうめか と スキップ
+    for (let k = 0; k < N; k++) { ctx.fillStyle = k === i ? '#ffd54a' : 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(W / 2 - 50 + k * 20, 520, k === i ? 6 : 4, 0, 7); ctx.fill(); }
+    ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = `bold 14px ${FONT}`; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText('みぎがわを タップで とばす ▶', W - 22, 520);
+    const blv = Math.min(5, Math.floor((bond[h.name] || 0) / 4));
+    ctx.textAlign = 'left'; ctx.fillStyle = '#ffd9e4'; ctx.font = `bold 16px ${FONT}`; ctx.fillText(`なかよし ${'♥'.repeat(blv)}${'♡'.repeat(5 - blv)}　うまを タップして なでてね`, 488, 486);
+    for (let q = hearts.length - 1; q >= 0; q--) {
+      const ht = hearts[q]; ht.life -= 0.02; ht.y -= 1.2;
+      if (ht.life <= 0) { hearts.splice(q, 1); continue; }
+      ctx.globalAlpha = Math.min(1, ht.life * 1.5); ctx.fillStyle = '#ff6f9c'; ctx.font = `${ht.s}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('♥', ht.x, ht.y); ctx.globalAlpha = 1;
+    }
+    ctx.fillStyle = '#fff'; ctx.font = `bold 18px ${FONT}`; ctx.textAlign = 'left'; ctx.fillText('🐴 うまの しょうかい', 22, 30);
+  }
+  cv.addEventListener('pointerdown', e => {
+    if (!(phase === 'bet' && intro && intro.t >= 0)) return;
+    const rc = cv.getBoundingClientRect(), px = (e.clientX - rc.left) * W / rc.width, py = (e.clientY - rc.top) * H / rc.height;
+    if (Math.hypot(px - 262, py - 285) < 215) {          // うまを なでる（とばさない）
+      const k = Math.min(N - 1, Math.floor(intro.t / INTRO_SEC)), nm = HORSES[k].name;
+      bond[nm] = (bond[nm] || 0) + 1; saveMore();
+      for (let q = 0; q < 4; q++) hearts.push({ x: px + (rand() - 0.5) * 50, y: py + (rand() - 0.5) * 30, life: 1, s: 14 + rand() * 12 });
+      intro.t = Math.max(k * INTRO_SEC + 0.3, intro.t - 0.7);   // なでている あいだは すこし まってくれる
+      Snd.bet(1); renderMore();
+    } else intro = null;                                  // それ いがいを タップ＝とばす
+  });
+  window.__intro = () => intro && { t: intro.t, idx: intro.idx };
+
+  function draw() {
+    const running = phase === 'race';
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    if (S3 && !(phase === 'bet' && intro && intro.t >= 0)) {
+      // 3Dで けしきと うまを えがき、ばんごうや すなけむりは 2Dで かさねる
+      const pts = S3.render(clock, running);
+      ctx.drawImage(S3.cv, 0, 0, W, H);
+      const dirt = race.surface === 'dirt', dcol = race.weather.key === 'rain' ? (dirt ? '140,120,100' : '190,215,240') : race.weather.key === 'snow' ? '255,255,255' : dirt ? '196,160,110' : '226,214,180';
+      for (const d of dust) { const q = S3.project(d.x, 3, d.y); if (q.w <= 0) continue; ctx.fillStyle = `rgba(${dcol},${(d.life * 0.32).toFixed(3)})`; ctx.beginPath(); ctx.arc(q.x, q.y, d.r * q.s * 0.9, 0, 7); ctx.fill(); }
+      const gq = S3.project(GOAL_WX, 44, CY + R_OUT + 3);
+      if (gq.w > 0) { const fz = Math.max(9, Math.min(22, 12 * gq.s)); ctx.font = `bold ${fz}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeStyle = '#c0392b'; ctx.strokeText('ゴール', gq.x, gq.y); ctx.fillStyle = '#fff'; ctx.fillText('ゴール', gq.x, gq.y); }
+      pts.forEach((p, i) => {
+        const q = S3.project(p.x, 52, p.y); if (q.w <= 0) return;
+        const r = Math.max(7, Math.min(15, 9 * q.s));
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(q.x, q.y, r + 2, 0, 7); ctx.fill();
+        ctx.fillStyle = HORSES[i].color; ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, 7); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.round(r * 1.3)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(i + 1, q.x, q.y + 1);
+        ctx.font = `${Math.round(r * 1.6)}px sans-serif`;
+        if (race.late === i && phase === 'race' && raceT < 3) ctx.fillText('💦', q.x, q.y - r * 2.2);
+        if (race.cheer === i && phase === 'race' && clock - race.carrotAt < 4) ctx.fillText('🥕', q.x, q.y - r * 2.2);
+      });
+    } else {
+      ctx.translate(W / 2, H / 2); ctx.scale(cam.z, cam.z); ctx.translate(-cam.x, -cam.y);
+      drawWorld(clock, running);
+      const dirt = race.surface === 'dirt', dcol = race.weather.key === 'rain' ? (dirt ? '140,120,100' : '190,215,240') : race.weather.key === 'snow' ? '255,255,255' : dirt ? '196,160,110' : '226,214,180';
+      for (const d of dust) { ctx.fillStyle = `rgba(${dcol},${(d.life * 0.55).toFixed(3)})`; ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, 7); ctx.fill(); }
+      for (let i = 0; i < N; i++) {
+        const p = horsePt(i);
+        drawHorse(i, p.x, p.y, p.a, running && raceT < race.T[i] + 0.5, clock);
+        if (race.late === i && phase === 'race' && raceT < 3) { ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('💦', p.x, p.y - 13); }
+        if (race.cheer === i && phase === 'race' && clock - race.carrotAt < 4) { ctx.font = '11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🥕', p.x, p.y - 14); }
+      }
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    drawWeather();
+    drawOverlay(running);
+    if (running) drawRoulette();
+    if (phase === 'bet' && intro && intro.t >= 0) drawIntro();
+  }
+
+  function tick(ts) {
+    const dt = Math.min(0.1, (ts - lastTs) / 1000 || 0); lastTs = ts;
+    if (phase === 'bet' && intro) {          // しょうかいの あいだは のこりじかんを へらさない
+      intro.t += dt;
+      const k = Math.floor(intro.t / INTRO_SEC);
+      if (k >= N) intro = null;
+      else if (k >= 0 && k !== intro.idx) {
+        intro.idx = k; const cd = race.cond[k];
+        say(`${nmK(k)}、${cd.label}！`, `${nmS(k)}。${['絶好調', '好調', 'ふつう', 'いまいち'][CONDS.indexOf(cd)]}です！`);
+      }
+      $('timer').textContent = 'うまの しょうかい';
+    } else if (phase === 'bet') {
+      if (!noLimit) timeLeft -= dt;
+      $('timer').textContent = noLimit ? 'じかんは きにせず どうぞ' : `のこり ${Math.max(0, Math.ceil(timeLeft))}びょう`;
+      if (timeLeft <= 0) startRace();
+    } else if (phase === 'race') {
+      const toGoal = Math.min(...race.T) - raceT;
+      raceT += dt * (toGoal > 0 && toGoal < 0.8 ? 0.4 : 1) * (ff ? 3 : 1);   // ゴールまえは スローで みせる
+      $('timer').textContent = 'レースちゅう';
+      if (raceT > Math.max(...race.T) + 1.2) settle();
+    } else $('timer').textContent = '';
+    $('rlBtn').classList.toggle('on', phase === 'race' && RL.on);   // スマホでも おしやすい おおきな とめる ボタン
+    update(dt);
+    draw();
+    requestAnimationFrame(tick);
+  }
+
+  document.querySelectorAll('.chip').forEach(b => b.onclick = () => { chip = Number(b.dataset.chip); renderAll(); });
+  $('go').onclick = startRace;
+  $('rlBtn').onclick = () => stopRoulette();
+  // みための きりかえ と ゆったり（じかんせいげん なし）
+  let look = {}; try { look = JSON.parse(localStorage.getItem('pakapaka_look') || '{}'); } catch (e) {}
+  const applyLook = () => { document.body.classList.toggle('calm', !!look.calm); $('calmBtn').classList.toggle('on', !!look.calm); noLimit = !!look.slow; $('slowBtn').classList.toggle('on', noLimit); try { localStorage.setItem('pakapaka_look', JSON.stringify(look)); } catch (e) {} };
+  $('calmBtn').onclick = () => { look.calm = !look.calm; applyLook(); };
+  $('slowBtn').onclick = () => { look.slow = !look.slow; applyLook(); setMsg(look.slow ? '☕ ゆったり：じかんせいげんを なくしたよ。じゅんびが できたら「スタート！」を おしてね。' : 'じかんせいげんを もどしたよ（1ぷん）。'); };
+  applyLook();
+  // かんたん かけ：まえと おなじ／おまかせ
+  const addBet = (get, set, want) => { const add = Math.min(want, MAX_BET - get(), medals); if (add > 0) { medals -= add; set(get() + add); } };
+  $('sameBtn').onclick = () => {
+    if (phase !== 'bet') return;
+    if (!lastBet) { setMsg('まえの レースで かけた ものが まだ ないよ。'); return; }
+    for (let i = 0; i < N; i++) {
+      addBet(() => single[i], v => { single[i] = v; }, lastBet.s[i] - single[i]);
+      addBet(() => placeB[i], v => { placeB[i] = v; }, lastBet.p[i] - placeB[i]);
+      for (let j = 0; j < N; j++) {
+        addBet(() => exacta[i][j], v => { exacta[i][j] = v; }, lastBet.e[i][j] - exacta[i][j]);
+        addBet(() => quin[i][j], v => { quin[i][j] = v; }, lastBet.q[i][j] - quin[i][j]);
+        addBet(() => wide[i][j], v => { wide[i][j] = v; }, lastBet.w[i][j] - wide[i][j]);
+      }
+    }
+    Snd.bet(1); setMsg('まえの レースと おなじ ばしょに かけたよ。（うまは かわっているので たしかめてね）'); renderAll();
+  };
+  $('autoBtn').onclick = () => {
+    if (phase !== 'bet') return;
+    const c = chip || 1, fav = race.pop.indexOf(1), sec = race.pop.indexOf(2 + Math.floor(rand() * 2));
+    addBet(() => placeB[fav], v => { placeB[fav] = v; }, c);
+    addBet(() => single[sec], v => { single[sec] = v; }, c);
+    addBet(() => exacta[fav][sec], v => { exacta[fav][sec] = v; }, c);
+    Snd.bet(1); setMsg(`おまかせで かけたよ：${fav + 1}ばんの ふくしょう、${sec + 1}ばんの たんしょう、${fav + 1}→${sec + 1}の 2れんたん。`); renderAll();
+  };
+  $('ffBtn').onclick = e => { ff = !ff; e.currentTarget.classList.toggle('on', ff); };
+  // おとは さいしょの タップで はじまる（ブラウザの きまり）
+  document.addEventListener('pointerdown', () => Snd.init(), { capture: true });
+  document.addEventListener('keydown', () => Snd.init(), { capture: true });
+  $('sndBtn').onclick = e => { const on = Snd.toggleSound(); e.currentTarget.classList.toggle('on', on); e.currentTarget.textContent = on ? '🔊 おと' : '🔇 おと'; };
+  $('voiceBtn').onclick = e => e.currentTarget.classList.toggle('on', Snd.toggleVoice());
+  window.__snd = Snd.state;
+  // けんさ用：いま かさなっている くみの かず（からだの しかくが かさなるか）
+  window.__overlaps = () => {
+    if (!race || !race.T) return 0;
+    let n = 0; const dd = HORSES.map((_, i) => pos(i) * race.Lw);
+    for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++)
+      if (Math.abs(dd[i] - dd[j]) < halfL(i) + halfL(j) && Math.abs(lat[i] - lat[j]) < halfW(i) + halfW(j)) n++;
+    return n;
+  };
+  newRace();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
