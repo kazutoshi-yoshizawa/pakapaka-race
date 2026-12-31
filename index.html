@@ -579,8 +579,9 @@
     phase = 'race'; raceT = 0; cool = 0; photoT = 0;
     if (totalBet()) lastBet = { s: single.slice(), p: placeB.slice(), e: exacta.map(r => r.slice()), q: quin.map(r => r.slice()), w: wide.map(r => r.slice()) };
     const w = race.p.slice();
-    // にんじんルーレット：1まい いじょう かけたら 1レースに 1かい。かけた まいすうで にんじんの ほんすうが ふえる（30まいごとに ＋1ぽん・さいだい 5ほん）
-    const baseC = totalBet() > 0 ? Math.min(RL_MAX, 1 + Math.floor(totalBet() / RL_PER)) : 0;
+    // にんじんルーレット：1まい いじょう かけたら 1レースに 1かい。ほんすうは 25まいごとに 1ぽん（49まい までは 1ぽん・100まいで さいだい 4ほん）
+    const carrotsFor = bet => bet > 0 ? Math.max(1, Math.min(RL_BET_MAX, Math.floor(bet / RL_PER))) : 0; window.__carrotsFor = carrotsFor;
+    const baseC = carrotsFor(totalBet());
     const ticket = inv.carrot > 0 && baseC > 0 && baseC < RL_MAX ? 1 : 0; if (ticket) { inv.carrot--; saveMore(); }   // にんじんけん：1ぽん ふえる
     RL.spins = baseC > 0 ? 1 : 0; RL.carrots = baseC + ticket;
     let text = RL.spins ? `ゲートが開いた！ にんじんルーレットが出るよ（🥕にんじん${RL.carrots}本${ticket ? '・にんじん券で1本ふえた' : ''}）。自分の馬の番号を狙って止めてね！` : `ゲートが開いた！ がんばれ〜！（1枚でも賭けると、にんじんルーレットができるよ）`;
@@ -876,7 +877,7 @@
 
   // ---- にんじんルーレット：レースちゅうに みぎしたへ でる。みどりで とめると にんじん ----
   const RL = { x: W - 88, y: H - 150, r: 58, resH: null, spins: 0, on: false, ang: 0, t: 0, used: 0, res: null, resT: 0 };
-  const RL_PER = 30, RL_MAX = 5, RL_SLOW = 1.6;   // 30枚ごとに にんじん ＋1ぽん・さいだい 5ほん。おしてから 1.6びょう かけて とまる
+  const RL_PER = 25, RL_BET_MAX = 4, RL_MAX = 5, RL_SLOW = 1.6;   // 25枚ごとに にんじん 1ぽん（100枚で さいだい 4ほん）。にんじんけんで ＋1ぽん＝さいだい 5ほん。おしてから 1.6びょう かけて とまる
   // おうえん：さいごの ちょくせんで タップすると、いちばん おおく かけた うまが ほんの すこしだけ がんばる
   const CH = { h: -1, n: 0, last: -9, pop: 0 }, CH_MAX = 20, CH_SEC = 0.004;   // ぜんぶで 0.08びょう＝さいだいでも はんばしん（0.5ばしん＝0.083びょう）
   function cheerTarget() {
@@ -894,7 +895,7 @@
     return true;
   }
   window.__cheer = () => ({ h: CH.h, n: CH.n, on: !!cheerOn(), boost: CH.h >= 0 && race.boost ? +race.boost[CH.h].toFixed(3) : 0 });
-  const CARROT_TBL = [0, 0.30, 0.45, 0.55, 0.63, 0.70];   // にんじんの ほんすう → ちぢむ タイム（ほんすうが ふえるほど 1ぽんの ききめは ちいさく）
+  const CARROT_TBL = [0, 0.10, 0.15, 0.20, 0.24, 0.28];   // 1ぽん＝やく はんばしん 〜 5ほん＝2ばしん みまん   // にんじんの ほんすう → ちぢむ タイム（ほんすうが ふえるほど 1ぽんの ききめは ちいさく）
   const CARROT_SEC = 0.3;   // にんじん 1ぽんで ちぢむ ゴールタイム（びょう）＝すこし はやくなる
   function stopRoulette() {   // おすと、すぐには とまらず、だんだん おそくなって とまる
     if (!RL.on) return;
@@ -912,7 +913,7 @@
     race.boost[h] += CARROT_TBL[n]; race.cheer = h; race.carrotAt = clock; race.carrotN = n;
     if (mine) {
       race.carrots = (race.carrots || 0) + 1;
-      Snd.bonus(); setMsg(`🥕 ${nmK(h)}に、にんじんを${n}本あげた！ ${n >= 3 ? 'ぐんと' : '少し'}速くなるよ！`);
+      Snd.bonus(); setMsg(`🥕 ${nmK(h)}に、にんじんを${n}本あげた！ 少し速くなるよ！`);
       say(`にんじん${n}本！ ${nmK(h)} スピードアップ！`, `にんじん${n}本！ ${nmS(h)}、スピードアップ！`);
     } else {
       Snd.bet(0); setMsg(`🥕 あっ！ 賭けていない ${nmK(h)}に、にんじん${n}本が… ライバルが速くなっちゃった！`);
