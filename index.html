@@ -163,7 +163,11 @@
   button.chip.on { background:var(--accent); border-color:#1f5a37; color:#fff; }
   button.cell { border-color:#b9b29e; }
   button.cell.has { border-color:var(--accent); }
-  #go { box-shadow:0 4px 0 #1f5a37; }
+  #go { background:linear-gradient(#ffa63d,#f0701a); color:#fff; border:2px solid #fff; border-radius:14px; box-shadow:0 5px 0 #b34a08, 0 7px 10px rgba(0,0,0,.2); font-size:18px; text-shadow:0 1px 0 rgba(0,0,0,.25); white-space:nowrap; }
+  #go:active { box-shadow:0 2px 0 #b34a08; transform:translateY(3px); }
+  #go .gi { margin-right:6px; font-size:1.1em; }
+  #betbar #go { margin-bottom:7px; }
+  #go:disabled { background:#cfc9bb; text-shadow:none; }
   #itemsPill { background:#fff; border:2px solid #e0a800; border-radius:999px; }
   #giftBtn, #giftBtn.tgl { background:#e0527c; border-color:#b0365c; color:#fff; }
   button:disabled, #go:disabled { box-shadow:none; transform:none; }
@@ -200,7 +204,7 @@
     <button class="tgl on" id="autoBtn">🎲 おまかせ</button>
     <span id="timer"></span>
     <button class="tgl" id="ffBtn">⏩ 早送り</button>
-    <button id="go">スタート！</button>
+    <button id="go"><span class="gi">🏁</span>スタート！</button>
   </div>
 
   <div class="cols">
