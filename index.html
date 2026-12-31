@@ -339,7 +339,7 @@
     { id: 'fuku',  text: '複勝を当てる',            reward: 5,  test: c => placeB[c.a] > 0 || placeB[c.b] > 0 },
     { id: 'ren',   text: '2連単を当てる',             reward: 30, test: c => exacta[c.a][c.b] > 0 },
     { id: 'big',   text: '10倍以上を当てる',       reward: 40, test: c => (single[c.a] && race.oddsS[c.a] >= 10) || (exacta[c.a][c.b] && race.oddsE[c.a][c.b] >= 10) || (placeB[c.a] && race.oddsP[c.a] >= 10) || (placeB[c.b] && race.oddsP[c.b] >= 10) },
-    { id: 'carrot', text: 'にんじんをあげる',             reward: 10, test: () => race.boost && race.boost.some(v => v > 0) },
+    { id: 'carrot', text: 'にんじんをあげる',             reward: 10, test: () => race.carrots > 0 },
     { id: 'rough', text: '荒れる天気の日に当てる',    reward: 20, test: c => c.win > 0 && ROUGH.includes(race.weather.key) },
     { id: 'bet30', text: '30枚以上かける',         reward: 8,  test: c => c.bet >= 30 },
     { id: 'dirt',  text: 'ダートのレースで当てる',       reward: 15, test: c => c.win > 0 && race.surface === 'dirt' },
@@ -581,7 +581,7 @@
     const w = race.p.slice();
     const ticket = inv.carrot > 0 && totalBet() > 0 ? 1 : 0; if (ticket) { inv.carrot--; saveMore(); }   // にんじんチケット
     RL.spins = Math.min(RL_MAX, Math.floor(totalBet() / RL_PER) + ticket);   // 30枚 かけるごとに ルーレット 1かい
-    let text = RL.spins ? `ゲートが開いた！ にんじんルーレットが${RL.spins}回出るよ。緑で止めてね！` : `ゲートが開いた！ がんばれ〜！（${RL_PER}枚以上かけると、にんじんルーレットができるよ）`;
+    let text = RL.spins ? `ゲートが開いた！ にんじんルーレットが${RL.spins}回出るよ。自分の馬の番号で止めてね！` : `ゲートが開いた！ がんばれ〜！（${RL_PER}枚以上かけると、にんじんルーレットができるよ）`;
     // ちゃくじゅんを きめる（つよい うまほど まえに きやすい）
     const left = HORSES.map((_, i) => i), order = [];
     while (left.length) {
@@ -595,7 +595,7 @@
     const nose = rand() < 0.12;   // 8かいに 1かい くらい、1ちゃくと 2ちゃくが ハナ差・アタマ差の せっせんに なる
     order.forEach((h, r) => { race.T[h] = t; t += r === 0 && nose ? 0.008 + rand() * 0.037 : 0.25 + rand() * 0.45; });
     race.phaseOff = HORSES.map(() => rand() * 6);
-    race.T0 = race.T.slice(); race.boost = Array(N).fill(0); race.boostCur = Array(N).fill(0); race.carrotAt = -99; CH.h = cheerTarget(); CH.n = 0; CH.last = -9; CH.pop = 0;   // にんじんで ちぢむ タイム
+    race.T0 = race.T.slice(); race.boost = Array(N).fill(0); race.boostCur = Array(N).fill(0); race.carrotAt = -99; race.carrots = 0; CH.h = cheerTarget(); CH.n = 0; CH.last = -9; CH.pop = 0;   // にんじんで ちぢむ タイム
     race.photo = race.T[order[1]] - race.T[order[0]] < PHOTO_GAP;       // きわどい ゴールは しゃしんはんてい
     // でおくれ：にんきなのに まけた うまが いたら、スタートで おくれた ことに する
     const flop = order.slice(3).filter(h => race.pop[h] <= 2);
@@ -873,7 +873,7 @@
   const nmK = h => `${h + 1}番 ${HORSES[h].name}`, nmS = h => `${h + 1}番、${HORSES[h].name}`;
 
   // ---- にんじんルーレット：レースちゅうに みぎしたへ でる。みどりで とめると にんじん ----
-  const RL = { x: W - 74, y: H - 140, r: 44, green: [0, 3, 5], spins: 0, on: false, ang: 0, t: 0, used: 0, res: null, resT: 0 };
+  const RL = { x: W - 88, y: H - 150, r: 58, resH: null, spins: 0, on: false, ang: 0, t: 0, used: 0, res: null, resT: 0 };
   const RL_PER = 30, RL_MAX = 5;   // 30枚ごとに 1かい。1レースに さいだい 5かい
   // おうえん：さいごの ちょくせんで タップすると、いちばん おおく かけた うまが ほんの すこしだけ がんばる
   const CH = { h: -1, n: 0, last: -9, pop: 0 }, CH_MAX = 20, CH_SEC = 0.004;   // ぜんぶで 0.08びょう＝さいだいでも はんばしん（0.5ばしん＝0.083びょう）
@@ -895,22 +895,28 @@
   const CARROT_SEC = 0.3;   // にんじん 1ぽんで ちぢむ ゴールタイム（びょう）＝すこし はやくなる
   function stopRoulette() {
     if (!RL.on) return;
-    RL.on = false;
-    const a = ((RL.ang % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2), hit = RL.green.includes(Math.floor(a / (Math.PI / 4)));
-    const cand = myHorses().filter(i => raceT < race.T[i] - 0.5);
-    RL.res = hit && cand.length ? 'hit' : 'miss'; RL.resT = 0;
-    if (RL.res === 'hit') {
-      const h = cand[Math.floor(rand() * cand.length)];
-      race.boost[h] += CARROT_SEC; race.cheer = h; race.carrotAt = clock;
+    RL.on = false; RL.resT = 0;
+    // はりが さした ばんごうの うまに にんじん（はずれの ますは ない。かけていない うまに とまると その うまが はやくなる）
+    const a = ((RL.ang % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2), h = Math.min(N - 1, Math.floor(a / (Math.PI * 2 / N)));
+    RL.resH = h;
+    if (raceT >= race.T[h] - 0.5) { RL.res = 'miss'; Snd.bet(0); setMsg(`残念、${nmK(h)}はもうゴール前。にんじんは間に合わなかった…`); return; }
+    const mine = myHorses().includes(h);
+    RL.res = mine ? 'hit' : 'rival';
+    race.boost[h] += CARROT_SEC; race.cheer = h; race.carrotAt = clock;
+    if (mine) {
+      race.carrots = (race.carrots || 0) + 1;
       Snd.bonus(); setMsg(`🥕 ${nmK(h)}に、にんじんをあげた！ 少し速くなるよ！`);
       say(`にんじん！ ${nmK(h)} スピードアップ！`, `にんじん！ ${nmS(h)}、スピードアップ！`);
-    } else { Snd.bet(0); setMsg('残念、緑に止まらなかった…'); }
+    } else {
+      Snd.bet(0); setMsg(`🥕 あっ！ 賭けていない ${nmK(h)}に、にんじんが… ライバルが少し速くなっちゃった！`);
+      say(`にんじんは ${nmK(h)}へ！`, `おっと、にんじんは、${nmS(h)}へ！`);
+    }
   }
   function updateRoulette(dt, lp) {
     // かいすうぶんを スタートあとから スパートまえまでに ならべて だす
     const n = RL.spins || 0, end = race.spurtAt - 0.08, mark = 0.1 + (end - 0.1) * RL.used / Math.max(1, n);
     if (!RL.on && !RL.res && RL.used < n && lp > mark && lp < end) { RL.on = true; RL.t = 0; RL.used++; }
-    if (RL.on) { RL.ang += dt * 5.2; RL.t += dt; if (RL.t > 7 || lp > race.spurtAt) { RL.on = false; RL.res = 'miss'; RL.resT = 0.8; } }
+    if (RL.on) { RL.ang += dt * 5.2; RL.t += dt; if (RL.t > 7 || lp > race.spurtAt) { RL.on = false; RL.res = 'miss'; RL.resH = null; RL.resT = 0.8; } }
     if (RL.res) { RL.resT += dt; if (RL.resT > 1.6) RL.res = null; }
     // にんじんの ききめを なめらかに タイムへ うつす
     let changed = false;
@@ -922,31 +928,40 @@
   }
   function drawRoulette() {
     if (!RL.on && !RL.res) return;
-    const { x, y, r } = RL, seg = Math.PI / 4;
-    ctx.fillStyle = 'rgba(255,253,247,.94)'; ctx.beginPath(); ctx.arc(x, y, r + 8, 0, 7); ctx.fill();
-    for (let k = 0; k < 8; k++) {
-      ctx.fillStyle = RL.green.includes(k) ? '#3fb950' : '#e3ddcd';
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, -Math.PI / 2 + k * seg, -Math.PI / 2 + (k + 1) * seg); ctx.closePath(); ctx.fill();
+    const { x, y, r } = RL, seg = Math.PI * 2 / N, mine = myHorses();
+    const FONT = '"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif';
+    ctx.fillStyle = 'rgba(255,253,247,.96)'; ctx.beginPath(); ctx.arc(x, y, r + 8, 0, 7); ctx.fill();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let k = 0; k < N; k++) {
+      const a0 = -Math.PI / 2 + k * seg, am = a0 + seg / 2, my = mine.includes(k), got = !RL.on && RL.resH === k;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, a0, a0 + seg); ctx.closePath();
+      ctx.fillStyle = HORSES[k].color; ctx.fill();
+      if (!my) { ctx.fillStyle = 'rgba(255,253,247,.62)'; ctx.fill(); }          // かけていない うまは うすく
+      if (got) { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fill(); }
       ctx.strokeStyle = '#fffdf7'; ctx.lineWidth = 2; ctx.stroke();
+      const nx = x + Math.cos(am) * r * 0.64, ny = y + Math.sin(am) * r * 0.64;
+      ctx.font = `bold ${my ? 22 : 17}px sans-serif`; ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = my ? 'rgba(0,0,0,.45)' : 'rgba(255,255,255,.8)'; ctx.strokeText(String(k + 1), nx, ny + 1);
+      ctx.fillStyle = my ? '#fff' : '#8a8477'; ctx.fillText(String(k + 1), nx, ny + 1);
     }
     const na = RL.ang - Math.PI / 2;
-    ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(na) * (r - 5), y + Math.sin(na) * (r - 5)); ctx.stroke();
-    ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill();
-    const FONT = '"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    pill(x - 62, y - r - 34, 124, 22, 'rgba(43,42,38,.86)');
-    ctx.fillStyle = '#fff'; ctx.font = `bold 12px ${FONT}`; ctx.fillText(`🥕 ルーレット ${RL.used}/${RL.spins}`, x, y - r - 22);
-    const label = RL.on ? 'タップで止める！' : RL.res === 'hit' ? '🥕 当たり！' : '残念…';
-    pill(x - 58, y + r + 12, 116, 22, RL.on ? 'rgba(47,125,79,.95)' : RL.res === 'hit' ? 'rgba(232,71,127,.95)' : 'rgba(110,105,95,.9)');
-    ctx.fillStyle = '#fff'; ctx.font = `bold 13px ${FONT}`; ctx.fillText(label, x, y + r + 24);
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(na) * (r - 4), y + Math.sin(na) * (r - 4)); ctx.stroke();
+    ctx.strokeStyle = '#2b2a26'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(na) * (r - 4), y + Math.sin(na) * (r - 4)); ctx.stroke();
+    ctx.fillStyle = '#2b2a26'; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill();
+    pill(x - 66, y - r - 36, 132, 24, 'rgba(43,42,38,.86)');
+    ctx.fillStyle = '#fff'; ctx.font = `bold 13px ${FONT}`; ctx.fillText(`🥕 ルーレット ${RL.used}/${RL.spins}`, x, y - r - 23);
+    const hn = RL.resH == null ? '' : (RL.resH + 1) + '番';
+    const label = RL.on ? '自分の馬で止める！' : RL.res === 'hit' ? `🥕 ${hn}に当たり！` : RL.res === 'rival' ? `🥕 ${hn}へ…` : '残念…';
+    pill(x - 70, y + r + 12, 140, 24, RL.on ? 'rgba(47,125,79,.95)' : RL.res === 'hit' ? 'rgba(232,71,127,.95)' : 'rgba(110,105,95,.9)');
+    ctx.fillStyle = '#fff'; ctx.font = `bold 13px ${FONT}`; ctx.fillText(label, x, y + r + 25);
   }
   cv.addEventListener('pointerdown', e => {
     const rc = cv.getBoundingClientRect(), px = (e.clientX - rc.left) * W / rc.width, py = (e.clientY - rc.top) * H / rc.height;
     if (RL.on && Math.hypot(px - RL.x, py - RL.y) < RL.r + 30) stopRoulette();
   });
   document.addEventListener('keydown', e => { if (e.code !== 'Space' && e.code !== 'Enter') return; if (RL.on) { e.preventDefault(); stopRoulette(); } else if (cheerOn()) { e.preventDefault(); if (!e.repeat) cheerTap(); } });
-  window.__rl = { get: () => ({ on: RL.on, res: RL.res, used: RL.used, spins: RL.spins, T: race.T ? race.T.slice() : null, T0: race.T0 ? race.T0.slice() : null, order: race.order }), aim: green => { RL.ang = (green ? 0.5 : 1.5) * Math.PI / 4; }, stop: stopRoulette };
+  window.__rl = { get: () => ({ on: RL.on, res: RL.res, used: RL.used, spins: RL.spins, T: race.T ? race.T.slice() : null, T0: race.T0 ? race.T0.slice() : null, order: race.order }), aim: h => { RL.ang = (h + 0.5) * Math.PI * 2 / N; }, resH: () => RL.resH, stop: stopRoulette };
 
   // ---- え を かく（うえから みた だえんコース）----
   const CX = 450, CY = 255, HL = 190, R_IN = 130, R_OUT = 230, R_REF = 172;
