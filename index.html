@@ -25,7 +25,8 @@
   #cheerBtn .s { display:block; font-size:15px; font-weight:700; margin-top:2px; }
   #cheerBtn .g { display:block; height:14px; margin-top:8px; border-radius:7px; background:rgba(0,0,0,.25); overflow:hidden; }
   #cheerBtn .g i { display:block; height:100%; width:0; background:#fff; border-radius:7px; }
-  #turnHint { display:none; }
+  #stage { overflow:hidden; border-radius:12px; }
+  .ic { display:none; }
   @media (max-width:760px) {
     .wrap { padding:8px; }
     h1 { font-size:18px; }
@@ -41,11 +42,31 @@
     #betbar #timer { font-size:14px; min-width:0; flex:1 1 auto; }
     #betbar #go { padding:12px 18px; }
     .cell { min-height:44px; }
-    #turnHint { display:block; font-size:12px; color:#6b675c; text-align:center; margin-top:4px; }
+  }
+  /* スマホの たてがめん：レースを おおきく みせる */
+  @media (max-width:760px) and (orientation:portrait) {
+    .wrap { padding:6px 6px 130px; }
+    header { gap:5px; margin-bottom:6px; }
+    h1 { font-size:15px; flex:1 1 100%; }
+    .lb { display:none; } .ic { display:inline; }
+    .pill { padding:3px 9px; font-size:14px; } .pill b { font-size:17px; }
+    .tgl { padding:4px 8px; font-size:13px; }
+    #stage { margin:0 -6px; border-radius:0; }
+    #cv { border-left:0; border-right:0; border-radius:0; transition:width .45s ease, margin-left .45s ease; }
+    body.zoom #cv { width:136%; max-width:none; margin-left:-18%; }      /* レースちゅうは まんなかを 1.36ばいに */
+    body.zoom header h1 { display:none; }
+    body.zoom #betbar .chip, body.zoom #betbar #sameBtn, body.zoom #betbar #autoBtn, body.zoom #betbar #go { display:none; }
+    body.zoom #betbar { padding-top:4px; padding-bottom:calc(4px + env(safe-area-inset-bottom)); }
+    body.zoom .wrap { padding-bottom:60px; }
+    #mybets { margin-top:6px; } #msg { margin:6px 0; font-size:14px; min-height:0; }
+    #cheerBtn, #rlBtn { margin-top:6px; }
+    #cheerBtn { padding:16px 16px 18px; } #cheerBtn .t { font-size:27px; }
+    #rlBtn { padding:20px; font-size:22px; }
+    html, body { overflow-anchor:none; }                               /* ボタンが でたり きえたり しても がめんが ずれない ように */
+    body.zoom #actions { min-height:128px; }                           /* ルーレット・おうえんの ボタンの ばしょを あけておく */
   }
   @media (orientation:landscape) and (max-height:520px) {
     canvas { width:auto; max-width:100%; height:92vh; margin:0 auto; }
-    #turnHint { display:none; }
   }
   body { margin:0; background:var(--bg); color:var(--ink); font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif; }
   .wrap { max-width:940px; margin:0 auto; padding:12px; }
@@ -129,26 +150,44 @@
   #itemsInfo { display:none; margin:8px 0; padding:10px 14px; background:#fff6d8; border:2px solid #e8c95a; border-radius:12px; font-size:15px; line-height:1.6; }
   #itemsInfo div { margin:2px 0; }
   #bonusClose { background:var(--accent); color:#fff; border:none; border-radius:10px; padding:10px 20px; font-weight:700; display:none; }
+  /* ── おせる ボタンと、ひょうじだけの わくを みわける ── */
+  /* ひょうじだけ：たいらで ふちなし */
+  .pill { background:#e9e3d2; border:none; border-radius:8px; box-shadow:inset 0 1px 2px rgba(0,0,0,.10); }
+  .card, #msg { border-width:1px; }
+  /* おせる：しろい ふち＋したに あつみ。おすと しずむ */
+  button.tgl, button.chip, button.cell, #go, #itemsPill, #bonusClose { box-shadow:0 3px 0 rgba(60,45,20,.28); transition:transform .05s, box-shadow .05s; }
+  button.tgl:active, button.chip:active, button.cell:active, #go:active, #itemsPill:active, #bonusClose:active { transform:translateY(2px); box-shadow:0 1px 0 rgba(60,45,20,.28); }
+  button.tgl { opacity:1; background:#fff; border-color:#b9b29e; color:#7a756a; }
+  button.tgl.on { background:var(--accent); border-color:#1f5a37; color:#fff; }
+  button.chip { background:#fff; border-color:#b9b29e; }
+  button.chip.on { background:var(--accent); border-color:#1f5a37; color:#fff; }
+  button.cell { border-color:#b9b29e; }
+  button.cell.has { border-color:var(--accent); }
+  #go { box-shadow:0 4px 0 #1f5a37; }
+  #itemsPill { background:#fff; border:2px solid #e0a800; border-radius:999px; }
+  #giftBtn, #giftBtn.tgl { background:#e0527c; border-color:#b0365c; color:#fff; }
+  button:disabled, #go:disabled { box-shadow:none; transform:none; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <h1>🐴 ぱかぱかメダルレース</h1>
-    <div class="pill">メダル <b id="medals">0</b> 枚</div>
-    <div class="pill">星 <span id="stars"></span></div>
+    <div class="pill"><span class="lb">メダル</span><span class="ic">🪙</span> <b id="medals">0</b> 枚</div>
+    <div class="pill"><span class="lb">星 </span><span id="stars"></span></div>
     <div class="pill" id="itemsPill" style="display:none">🎒 <span id="items"></span></div>
-    <div class="pill">🏆 ジャックポット <b id="pot">0</b> <span id="jpStreak" style="font-size:13px"></span></div>
-    <button class="tgl" id="giftBtn" style="opacity:1;color:#2b2a26;border-color:#e0527c;background:#fff">🎁 メダルをあげる・もらう</button>
+    <div class="pill">🏆<span class="lb"> ジャックポット</span> <b id="pot">0</b> <span id="jpStreak" style="font-size:13px"></span></div>
+    <button class="tgl" id="giftBtn">🎁<span class="lb"> メダルをあげる・もらう</span><span class="ic"> プレゼント</span></button>
     <button class="tgl on" id="sndBtn">🔊 音</button>
     <button class="tgl on" id="voiceBtn">🎤 実況</button>
   </header>
   <div id="itemsInfo"></div>
 
-  <canvas id="cv" width="900" height="560"></canvas>
-  <div id="turnHint">📱 スマホを横向きにすると、レースが大きく見えるよ</div>
+  <div id="stage"><canvas id="cv" width="900" height="560"></canvas></div>
+  <div id="actions">
   <button id="rlBtn">🥕 ルーレットを止める！</button>
   <button id="cheerBtn"><span class="t" id="cheerT">👆 連打で応援！</span><span class="s" id="cheerS"></span><span class="g"><i id="cheerG"></i></span></button>
+  </div>
   <div id="mybets" class="card"></div>
   <div id="msg"></div>
 
@@ -877,7 +916,7 @@
 
   // ---- にんじんルーレット：レースちゅうに みぎしたへ でる。みどりで とめると にんじん ----
   const RL = { x: W - 88, y: H - 150, r: 58, resH: null, spins: 0, on: false, ang: 0, t: 0, used: 0, res: null, resT: 0 };
-  const RL_PER = 25, RL_BET_MAX = 4, RL_MAX = 5, RL_SLOW = 1.6;   // 25枚ごとに にんじん 1ぽん（100枚で さいだい 4ほん）。にんじんけんで ＋1ぽん＝さいだい 5ほん。おしてから 1.6びょう かけて とまる
+  const RL_PER = 25, RL_BET_MAX = 4, RL_MAX = 5, RL_SLOW = 1.6;   // （RL_SLOW は いまは つかわない：とまるまでの ながさは まいかい かえる） 25枚ごとに にんじん 1ぽん（100枚で さいだい 4ほん）。にんじんけんで ＋1ぽん＝さいだい 5ほん。おしてから 1.6びょう かけて とまる
   // おうえん：さいごの ちょくせんで タップすると、いちばん おおく かけた うまが ほんの すこしだけ がんばる
   const CH = { h: -1, n: 0, last: -9, pop: 0 }, CH_MAX = 20, CH_SEC = 0.004;   // ぜんぶで 0.08びょう＝さいだいでも はんばしん（0.5ばしん＝0.083びょう）
   function cheerTarget() {
@@ -895,11 +934,22 @@
     return true;
   }
   window.__cheer = () => ({ h: CH.h, n: CH.n, on: !!cheerOn(), boost: CH.h >= 0 && race.boost ? +race.boost[CH.h].toFixed(3) : 0 });
+  // スマホの たてがめん：レースちゅうは がめんの まんなかを 1.36ばいに ひろげて みせる（りょうはしは かくれるので、はしの ひょうじは うちがわへ よせる）
+  const ZOOM_MQ = window.matchMedia ? window.matchMedia('(max-width:760px) and (orientation:portrait)') : { matches: false };
+  const ZOOM_K = 1.36, ZOOM_CROP = W * (1 - 1 / ZOOM_K) / 2;
+  let zoomOn = false;
+  const hx = () => zoomOn ? ZOOM_CROP : 0;
+  function syncZoom() {
+    const z = ZOOM_MQ.matches && phase !== 'bet';
+    if (z === zoomOn) return;
+    zoomOn = z; document.body.classList.toggle('zoom', z);
+    if (z) [80, 700].forEach(ms => setTimeout(() => { const top = $('stage').getBoundingClientRect().top; if (zoomOn && (top < -2 || top > 40)) window.scrollBy(0, top - 4); }, ms));   // ひろがりおわった あとにも もういちど あわせる   // レースが はじまったら がめんの うえに レースを もってくる
+  }
   const CARROT_TBL = [0, 0.10, 0.15, 0.20, 0.24, 0.28];   // 1ぽん＝やく はんばしん 〜 5ほん＝2ばしん みまん   // にんじんの ほんすう → ちぢむ タイム（ほんすうが ふえるほど 1ぽんの ききめは ちいさく）
   const CARROT_SEC = 0.3;   // にんじん 1ぽんで ちぢむ ゴールタイム（びょう）＝すこし はやくなる
   function stopRoulette() {   // おすと、すぐには とまらず、だんだん おそくなって とまる
     if (!RL.on) return;
-    RL.on = false; RL.slow = 0; Snd.bet(1);
+    RL.on = false; RL.slow = 0; RL.wS = RL.wNow || 7; RL.slowDur = 1.3 + Math.random() * 1.5; Snd.bet(1);   // とまるまでの ながさも まいかい ちがう（3〜10ます すすむ）
   }
   function settleRoulette() {
     RL.slow = null; RL.resT = 0;
@@ -923,9 +973,10 @@
   function updateRoulette(dt, lp) {
     // かいすうぶんを スタートあとから スパートまえまでに ならべて だす
     const n = RL.spins || 0, end = race.spurtAt - 0.08, mark = 0.1 + (end - 0.1) * RL.used / Math.max(1, n);
-    if (!RL.on && RL.slow == null && !RL.res && RL.used < n && lp > mark && lp < end) { RL.on = true; RL.t = 0; RL.used++; RL.resH = null; }
-    if (RL.slow != null) { RL.slow += dt; const q = Math.max(0, 1 - RL.slow / RL_SLOW); RL.ang += dt * 5.2 * q * q; if (RL.slow >= RL_SLOW) settleRoulette(); }
-    if (RL.on) { RL.ang += dt * 5.2; RL.t += dt; if (RL.t > 7 || lp > race.spurtAt) { RL.on = false; RL.res = 'miss'; RL.resH = null; RL.resT = 0.8; } }
+    if (!RL.on && RL.slow == null && !RL.res && RL.used < n && lp > mark && lp < end) { RL.on = true; RL.t = 0; RL.used++; RL.resH = null; RL.w0 = 7 + Math.random() * 2.5; RL.ph = Math.random() * 6.28; RL.ang = Math.random() * 6.28; }   // はやさは まいかい ちがう
+    if (RL.slow != null) { RL.slow += dt; const q = Math.max(0, 1 - RL.slow / RL.slowDur); RL.ang += dt * RL.wS * q * q; if (RL.slow >= RL.slowDur) settleRoulette(); }
+    if (RL.on) { RL.wNow = (RL.w0 || 7) * (1 + 0.3 * Math.sin(RL.t * 3.1 + (RL.ph || 0))); RL.ang += dt * RL.wNow; RL.t += dt;   // はやさが ゆらぐので ねらいにくい
+      if (RL.t > 7 || lp > race.spurtAt) { RL.on = false; RL.res = 'miss'; RL.resH = null; RL.resT = 0.8; } }
     if (RL.res) { RL.resT += dt; if (RL.resT > 1.6) RL.res = null; }
     // にんじんの ききめを なめらかに タイムへ うつす
     let changed = false;
@@ -937,7 +988,7 @@
   }
   function drawRoulette() {
     if (!RL.on && !RL.res && RL.slow == null) return;
-    const { x, y, r } = RL, seg = Math.PI * 2 / N, mine = myHorses();
+    const { y, r } = RL, x = RL.x - hx(), seg = Math.PI * 2 / N, mine = myHorses();
     const FONT = '"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif';
     ctx.fillStyle = 'rgba(255,253,247,.96)'; ctx.beginPath(); ctx.arc(x, y, r + 8, 0, 7); ctx.fill();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -967,10 +1018,10 @@
   }
   cv.addEventListener('pointerdown', e => {
     const rc = cv.getBoundingClientRect(), px = (e.clientX - rc.left) * W / rc.width, py = (e.clientY - rc.top) * H / rc.height;
-    if (RL.on && Math.hypot(px - RL.x, py - RL.y) < RL.r + 30) stopRoulette();
+    if (RL.on && Math.hypot(px - (RL.x - hx()), py - RL.y) < RL.r + 30) stopRoulette();
   });
   document.addEventListener('keydown', e => { if (e.code !== 'Space' && e.code !== 'Enter') return; if (RL.on) { e.preventDefault(); stopRoulette(); } else if (cheerOn()) { e.preventDefault(); if (!e.repeat) cheerTap(); } });
-  window.__rl = { get: () => ({ on: RL.on, res: RL.res, used: RL.used, spins: RL.spins, T: race.T ? race.T.slice() : null, T0: race.T0 ? race.T0.slice() : null, order: race.order }), aim: h => { RL.ang = (h + 0.5) * Math.PI * 2 / N; }, land: h => { RL.ang = (h + 0.5) * Math.PI * 2 / N; RL.on = false; RL.slow = RL_SLOW - 0.02; }, st: () => ({ slow: RL.slow, carrots: RL.carrots, ang: +RL.ang.toFixed(2) }), resH: () => RL.resH, stop: stopRoulette };
+  window.__rl = { get: () => ({ on: RL.on, res: RL.res, used: RL.used, spins: RL.spins, T: race.T ? race.T.slice() : null, T0: race.T0 ? race.T0.slice() : null, order: race.order }), aim: h => { RL.ang = (h + 0.5) * Math.PI * 2 / N; }, land: h => { RL.ang = (h + 0.5) * Math.PI * 2 / N; RL.on = false; RL.slow = 0.98; RL.slowDur = 1; RL.wS = 0; }, st: () => ({ slow: RL.slow, carrots: RL.carrots, ang: +RL.ang.toFixed(2) }), resH: () => RL.resH, stop: stopRoulette };
 
   // ---- え を かく（うえから みた だえんコース）----
   const CX = 450, CY = 255, HL = 190, R_IN = 130, R_OUT = 230, R_REF = 172;
@@ -1318,7 +1369,7 @@
       ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
       const rk = ranking();
       // じゅんい（さいごの ちょくせんで おうえんできる ときは、かわりに おうえんボタン）
-      {
+      { ctx.save(); ctx.translate(hx(), 0);
       pill(12, 12, 62, 34 * N + 10, 'rgba(255,253,247,.88)');
       rk.forEach((h, r) => {
         const y = 34 + r * 34;
@@ -1326,14 +1377,14 @@
         ctx.fillStyle = HORSES[h].color; ctx.beginPath(); ctx.arc(52, y, 12, 0, 7); ctx.fill();
         ctx.fillStyle = '#fff'; ctx.font = 'bold 14px sans-serif'; ctx.fillText(String(h + 1), 52, y + 1);
       });
-      }
+      ctx.restore(); }
       // のこり
       const left = Math.max(0, Math.round((1 - pos(rk[0])) * race.dist / 10) * 10);
       pill(290, 12, 170, 36, 'rgba(43,42,38,.82)');
       ctx.fillStyle = '#fff'; ctx.font = `bold 18px ${FONT}`; ctx.textAlign = 'center';
       ctx.fillText(left > 0 ? `残り ${left}m` : 'ゴール！', 375, 31);
       // ちいさい ちず
-      const s = 0.16, ox = W - 158, oy = 12;
+      const s = 0.16, ox = W - 158 - hx(), oy = 12;
       ctx.fillStyle = 'rgba(255,253,247,.88)'; ctx.beginPath(); ctx.roundRect(ox, oy, 146, 92, 10); ctx.fill();
       ctx.save(); ctx.translate(ox + 73 - CX * s, oy + 46 - CY * s); ctx.scale(s, s);
       stadium(R_REF); ctx.strokeStyle = '#7fbf6a'; ctx.lineWidth = 95; ctx.stroke();
@@ -1414,7 +1465,7 @@
       if (a > 0) {
         const text = '🎤 ' + caption.text;
         let fs = 21; ctx.font = `bold ${fs}px ${FONT}`;
-        while (ctx.measureText(text).width > W - 80 && fs > 12) { fs--; ctx.font = `bold ${fs}px ${FONT}`; }
+        while (ctx.measureText(text).width > W - 80 - 2 * hx() && fs > 12) { fs--; ctx.font = `bold ${fs}px ${FONT}`; }
         const w = ctx.measureText(text).width + 40;
         ctx.globalAlpha = a;
         pill(W / 2 - w / 2, H - 62, w, 44, 'rgba(43,42,38,.86)');
@@ -2048,12 +2099,12 @@
     const a = race.order[0], b = race.order[1], k = Math.min(1, photoT / 0.35);
     ctx.save();
     ctx.fillStyle = `rgba(12,12,16,${0.92 * k})`; ctx.fillRect(0, 0, W, 58); ctx.fillRect(0, H - 70, W, 70);          // えいがの ような くろおび
-    ctx.strokeStyle = `rgba(255,255,255,${0.5 * k})`; ctx.lineWidth = 2; ctx.strokeRect(14, 66, W - 28, H - 144);     // しゃしんの わく
+    ctx.strokeStyle = `rgba(255,255,255,${0.5 * k})`; ctx.lineWidth = 2; ctx.strokeRect(14 + hx(), 66, W - 28 - 2 * hx(), H - 144);     // しゃしんの わく
     ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = `bold 24px ${FONT}`;
-    ctx.fillText('📷 写真判定', 22, 30);
+    ctx.fillText('📷 写真判定', 22 + hx(), 30);
     ctx.textAlign = 'right'; ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#ffd9a0';
     const crossed = S3.photoTime() >= S3.photoTime(true);   // 1ちゃくの はなが ラインを こえた
-    ctx.fillText('ゴールの瞬間をスローで再生中…', W - 22, 30);
+    ctx.fillText(zoomOn ? 'スロー再生中…' : 'ゴールの瞬間をスローで再生中…', W - 22 - hx(), 30);
     {   // はんていの せん（ゴールラインの ま上に あかい せん）
       const al = Math.min(1, photoT / 0.6), q0 = S3.project(GOAL_WX, 0, CY + R_IN - 4), q1 = S3.project(GOAL_WX, 0, CY + R_OUT + 4);
       ctx.strokeStyle = `rgba(255,60,60,${al})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(q0.x, q0.y); ctx.lineTo(q1.x, q1.y); ctx.stroke();
@@ -2103,6 +2154,7 @@
       gateT += dt * (ff ? 3 : 1); $('timer').textContent = 'ゲートイン';
       if (gateT >= GATE_SEC) { phase = 'bet'; gateDone = true; startRace(); }
     } else { cool += dt; $('timer').textContent = ''; }
+    syncZoom();
     $('rlBtn').classList.toggle('on', phase === 'race' && RL.on);
     { // おうえんボタン（レースの がめんの そと・ルーレットの ボタンと おなじ ばしょ）
       const on = !!cheerOn(), b = $('cheerBtn'); CH.pop = Math.max(0, CH.pop - 0.14);
