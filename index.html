@@ -103,7 +103,7 @@
     <h1>🐴 ぱかぱかメダルレース</h1>
     <div class="pill">メダル <b id="medals">0</b> まい</div>
     <div class="pill">ほし <span id="stars"></span></div>
-    <div class="pill">🏆 ジャックポット <b id="pot">0</b></div>
+    <div class="pill">🏆 ジャックポット <b id="pot">0</b> <span id="jpStreak" style="font-size:13px"></span></div>
     <button class="tgl on" id="sndBtn">🔊 おと</button>
     <button class="tgl on" id="voiceBtn">🎤 じっきょう</button>
     <button class="tgl" id="calmBtn">🌸 おちついた いろ</button>
@@ -152,7 +152,7 @@
       <ul id="records"></ul>
       <h2 style="margin-top:12px">さいきんの けっか</h2>
       <ul id="hist"></ul>
-      <div class="note">ほしが 5こ たまると「たからばこチャンス」！<br>2れんたんの 30ばい いじょうか、うまれんの 20ばい いじょうを あてると ジャックポット！<br>5レースに 1かいは グランプリ（はいとう 1.2ばい）。<br>メダルは あそびようで、おかねには なりません。</div>
+      <div class="note">ほしが 5こ たまると「たからばこチャンス」！<br>3レース つづけて なにかを あてると ジャックポット！<br>5レースに 1かいは グランプリ（はいとう 1.2ばい）。<br>メダルは あそびようで、おかねには なりません。</div>
     </div>
   </div>
 </div>
@@ -257,7 +257,8 @@
 
   let phase = 'bet', chip = 1, race = null, timeLeft = BET_SECONDS, raceT = 0, lastTs = 0;
   let single, exacta, placeB, quin, wide, ff = false;
-  const JP_EXACTA = 30, JP_QUIN = 20;   // ジャックポットに なる ばいりつ（2れんたん・うまれん）
+  const JP_STREAK = 3;   // なんレース つづけて あてると ジャックポットか
+  let hitStreak = 0;
   // ---- やりこみ：れんしょう・コースレコード・よそうランク・ミッション ----
   let streak = {}, records = {}, xp = 0, missions = [], lastBet = null, bond = {}, seen = {}, noLimit = false;
   const hearts = [];   // なでた ときに うかぶ ハート
@@ -275,8 +276,8 @@
     { id: 'pair',  text: 'うまれんか ワイドを あてる',     reward: 15, test: c => c.pairHit },
   ];
   const RANKS = [[0, 'みならい'], [3, 'かけだし よそうや'], [8, 'なかなかの よそうや'], [15, 'めきき'], [30, 'よそうの たつじん'], [60, 'でんせつの よそうや']];
-  try { const e = JSON.parse(localStorage.getItem('pakapaka_more') || '{}'); streak = e.streak || {}; records = e.records || {}; xp = e.xp || 0; bond = e.bond || {}; seen = e.seen || {}; missions = (e.missions || []).filter(id => MISSIONS.some(m => m.id === id)); } catch (e) {}
-  const saveMore = () => { try { localStorage.setItem('pakapaka_more', JSON.stringify({ streak, records, xp, missions, bond, seen })); } catch (e) {} };
+  try { const e = JSON.parse(localStorage.getItem('pakapaka_more') || '{}'); streak = e.streak || {}; records = e.records || {}; xp = e.xp || 0; hitStreak = e.hitStreak || 0; bond = e.bond || {}; seen = e.seen || {}; missions = (e.missions || []).filter(id => MISSIONS.some(m => m.id === id)); } catch (e) {}
+  const saveMore = () => { try { localStorage.setItem('pakapaka_more', JSON.stringify({ streak, records, xp, missions, bond, seen, hitStreak })); } catch (e) {} };
   function fillMissions() { while (missions.length < 3) { const rest = MISSIONS.filter(m => !missions.includes(m.id)); missions.push(rest[Math.floor(Math.random() * rest.length)].id); } }
   fillMissions();
   const fmtTime = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
@@ -400,7 +401,7 @@
     $('go').disabled = dis;
     document.querySelectorAll('.chip').forEach(b => { b.disabled = dis; b.classList.toggle('on', Number(b.dataset.chip) === chip); });
 
-    $('pot').textContent = pot; renderMore();
+    $('pot').textContent = pot; $('jpStreak').textContent = '●'.repeat(hitStreak) + '○'.repeat(JP_STREAK - hitStreak); renderMore();
     const sg = $('single'); sg.textContent = '';
     HORSES.forEach((h, i) => {
       const st = stats[h.name] || { r: 0, w: 0 }, row = document.createElement('div');
@@ -432,7 +433,7 @@
         if (i === j) continue;
         const o = race.oddsE[i][j], b = document.createElement('button');
         b.className = 'cell' + tier(o) + (exacta[i][j] ? ' has' : ''); b.disabled = dis;
-        b.innerHTML = `${o >= JP_EXACTA ? '🏆' : ''}${fmtOdds(o)}<span class="bet">${exacta[i][j] ? exacta[i][j] + 'まい' : '　'}</span>`;
+        b.innerHTML = `${fmtOdds(o)}<span class="bet">${exacta[i][j] ? exacta[i][j] + 'まい' : '　'}</span>`;
         b.setAttribute('aria-label', `${i + 1}ばんが1ちゃく、${j + 1}ばんが2ちゃく`);
         b.onclick = () => place(() => exacta[i][j], v => { exacta[i][j] = v; });
         td.appendChild(b);
@@ -447,7 +448,7 @@
       [['うまれん', race.oddsQ, quin], ['ワイド', race.oddsW, wide]].forEach(([label, odds, arr]) => {
         const b = document.createElement('button');
         b.className = 'cell' + tier(odds[i][j]) + (arr[i][j] ? ' has' : ''); b.disabled = dis;
-        b.innerHTML = `${arr === quin && odds[i][j] >= JP_QUIN ? '🏆' : ''}${label} ${fmtOdds(odds[i][j])}<span class="bet">${arr[i][j] ? arr[i][j] + 'まい' : '　'}</span>`;
+        b.innerHTML = `${label} ${fmtOdds(odds[i][j])}<span class="bet">${arr[i][j] ? arr[i][j] + 'まい' : '　'}</span>`;
         b.setAttribute('aria-label', `${label} ${i + 1}ばんと ${j + 1}ばん`);
         b.onclick = () => place(() => arr[i][j], v => { arr[i][j] = v; });
         btns.appendChild(b);
@@ -537,11 +538,11 @@
     let pairWin = Math.floor(quin[pk(a, b)[0]][pk(a, b)[1]] * race.oddsQ[pk(a, b)[0]][pk(a, b)[1]]);
     [[a, b], [a, c3], [b, c3]].forEach(([m, n]) => { const [lo, hi] = pk(m, n); pairWin += Math.floor(wide[lo][hi] * race.oddsW[lo][hi]); });
     win += pairWin;
-    // ジャックポット：かけた ぶんの 1わりが たまる。2れんたんの 30ばい いじょうか、うまれんの 20ばい いじょうを あてると ぜんぶ もらえる
+    // ジャックポット：かけた ぶんの 1わりが たまる。3レース つづけて なにかを あてると ぜんぶ もらえる
     pot += 3 + Math.floor(bet * 0.1);
     let jp = 0;
-    const qk = pk(a, b);
-    if ((exacta[a][b] && race.oddsE[a][b] >= JP_EXACTA) || (quin[qk[0]][qk[1]] && race.oddsQ[qk[0]][qk[1]] >= JP_QUIN)) { jp = pot; pot = 200; }
+    if (bet) hitStreak = win > 0 ? hitStreak + 1 : 0;       // かけなかった レースは かぞえない（つづきも きれない）
+    if (hitStreak >= JP_STREAK) { jp = pot; pot = 200; hitStreak = 0; }
     win += jp; race.jp = jp;
     medals += win; race.win = win;
     HORSES.forEach((h, i) => { const st = stats[h.name] || (stats[h.name] = { r: 0, w: 0 }); st.r++; if (i === a) st.w++; });
@@ -554,7 +555,7 @@
     let text = `1ちゃく ${a + 1}ばん ${HORSES[a].name}、2ちゃく ${b + 1}ばん ${HORSES[b].name}！ `;
     if (!bet) text += 'こんどは かけて みてね。';
     else if (jp) text += `🏆 ジャックポット！ あわせて ${win}まい ゲット！`;
-    else if (win) text += `🪙 あたり！ ${win}まい ゲット！`;
+    else if (win) text += `🪙 あたり！ ${win}まい ゲット！（${hitStreak}レース れんぞく。あと ${JP_STREAK - hitStreak}かいで ジャックポット！）`;
     else text += 'ざんねん、はずれ。つぎは あたるかも！';
     // タイムと ちゃくさ、コースレコード
     const tsec = race.T[a] * 3.8, len = (race.T[b] - race.T[a]) * 6;   // ちゃくさ（ばしん）
