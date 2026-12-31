@@ -1887,7 +1887,8 @@
     const D = {
       stripes: g.flatMesh(stripes), path: ring(R_IN - 21, R_IN - 14), shore: g.flatMesh(ell(CX - 50, CY + 8, 92, 47)),
       pads: g.flatMesh(PADS.flatMap(q => ell(...q))), padA: g.flatMesh(ell(590, 252, 46, 30)), clock: g.flatMesh(ell(590, 322, 36, 22)),
-      vFrame: g.flatMesh([...vq(538, 642, 14, 50, 205), ...vq(552, 558, 0, 14, 205), ...vq(622, 628, 0, 14, 205)]), vScreen: g.flatMesh(vq(543, 637, 18, 46, 205)),
+      // きょだい スクリーン（いけの おく）。えいぞうは 2Dで うえから はる
+      vFrame: g.flatMesh([...vq(334, 466, 8, 72, 205), ...vq(352, 360, 0, 8, 205), ...vq(440, 448, 0, 8, 205)]), vScreen: g.flatMesh(vq(340, 460, 12, 68, 205)),
     };
     const DCOL = {
       turf:  { path: '#e3d3a4', shore: '#e3d3a4', pads: '#6b4f33', padA: null,      stripe: 0.07 },
@@ -1898,16 +1899,14 @@
     function decoFlats(key, th) {
       const c = DCOL[key], o = [[D.stripes, mix(g.rgb(th.infield), [1, 1, 1], c.stripe)], [D.path, g.rgb(c.path)], [D.shore, g.rgb(c.shore)], [D.pads, g.rgb(c.pads)]];
       if (c.padA) o.push([D.padA, g.rgb(c.padA)]);
-      if (key === 'turf') o.push([D.clock, g.rgb('#3f8f49')], [D.vFrame, [0.2, 0.22, 0.26]], [D.vScreen, [0.07, 0.1, 0.2]]);
+      if (key === 'turf') o.push([D.clock, g.rgb('#3f8f49')]);
+      o.push([D.vFrame, [0.2, 0.22, 0.26]], [D.vScreen, [0.05, 0.07, 0.14]]);
       return o;
     }
     // たっている もの（ぶたいごと）。たかい ものは おくの コースを かくさない ばしょに おく
     function decor(key, t) {
       const b = g.ball, sn = Math.sin, cs = Math.cos;
       if (key === 'turf') {
-        // おおがた ビジョン：いま 1・2・3ばんての うまの いろが ともる
-        const top = phase === 'race' ? ranking() : phase === 'result' && race.order ? race.order : [0, 1, 2];
-        [0, 1, 2].forEach(q => b(564 + q * 26, 32, 206, 10 - q * 1.5, 10 - q * 1.5, 1.2, g.rgb(HORSES[top[q]].color), 0.3));
         // き
         [[170, 215, 13], [160, 290, 15], [208, 348, 12], [218, 168, 12], [735, 222, 14], [742, 300, 13], [698, 352, 12], [688, 166, 12]].forEach(([x, z, r]) => {
           b(x, r * 0.5, z, r * 0.22, r * 0.6, r * 0.22, [0.42, 0.29, 0.18], 0); b(x, r * 1.25, z, r, r * 0.95, r, [0.2, 0.47, 0.24], 0.05); b(x - r * 0.2, r * 1.75, z, r * 0.62, r * 0.6, r * 0.62, [0.27, 0.56, 0.3], 0.05); });
@@ -1988,11 +1987,21 @@
       raceT = rt; cool = 0;
       try { return renderMain(rt * 0.9 + 100, running, true); } finally { raceT = keep[0]; cool = keep[1]; }
     }
+    // ちゅうけいカメラ：せんとうの うまを ななめ まえの そとがわ から アップで おう（スクリーンに うつす）
+    let relayCam = null; const rc = { eye: null, tgt: null };
+    function relay(t, running) {
+      const i = phase === 'race' ? ranking()[0] : phase === 'result' && race.order ? race.order[0] : 2, p = horsePt(i);
+      const fx = Math.cos(p.a), fz = Math.sin(p.a), eye = [p.x - fx * 120 - fz * 70, 32, p.y - fz * 120 + fx * 70], tgt = [p.x + fx * 26, 9, p.y + fz * 26];
+      if (!rc.eye || Math.hypot(rc.eye[0] - eye[0], rc.eye[2] - eye[2]) > 400) { rc.eye = eye; rc.tgt = tgt; }
+      else for (let k = 0; k < 3; k++) { rc.eye[k] += (eye[k] - rc.eye[k]) * 0.1; rc.tgt[k] += (tgt[k] - rc.tgt[k]) * 0.16; }
+      relayCam = rc; try { renderMain(t, running, false); } finally { relayCam = null; }
+    }
     function renderMain(t, running, photo) {
       const th = race.theme, key = th.key, surf = g.rgb(race.surface === 'dirt' ? th.dirt : th.turf);
       // ななめ うえから おいかける カメラ。ちかづくほど ひくく かまえる
       const zf = cam.z, dist = 880 / zf, pitch = (60 - Math.min(1.7, zf - 1) * 13) * Math.PI / 180;
-      if (photo) g.setCam([GOAL_WX - 16, 34, CY + R_IN - 105], [GOAL_WX - 16, 12, CY + R_IN + 50], 0.5, 4, 6000);   // うちがわから ゴールラインを ま横に みる
+      if (relayCam) g.setCam(relayCam.eye, relayCam.tgt, 0.42, 4, 6000);
+      else if (photo) g.setCam([GOAL_WX - 16, 34, CY + R_IN - 105], [GOAL_WX - 16, 12, CY + R_IN + 50], 0.5, 4, 6000);   // うちがわから ゴールラインを ま横に みる
       else g.setCam([cam.x, dist * Math.sin(pitch), cam.y + dist * Math.cos(pitch)], [cam.x, 0, cam.y], 0.62, 8, 6000);
       g.begin();
       g.flats([[M.ground, g.rgb(th.bg)], [M.standA, g.rgb(th.stand[0])], [M.standB, g.rgb(th.stand[1])], [M.apron, g.rgb(th.apron)], [M.track, surf],
@@ -2002,7 +2011,7 @@
       // まんなかの いけ と かざり
       g.ball(CX - 50, 0.2, CY + 8, 78, 0.8, 36, g.rgb(POND[key]), 0.5);
       flowers.forEach((f, k) => {
-        if (Math.hypot((f.x - CX + 50) / 84, (f.y - CY - 8) / 42) < 1) return;
+        if (Math.hypot((f.x - CX + 50) / 84, (f.y - CY - 8) / 42) < 1 || (f.x > 328 && f.x < 472 && f.y < 209)) return;
         const col = key === 'turf' ? g.rgb(f.c) : key === 'space' ? (k % 3 ? [1, 1, 1] : [1, 0.89, 0.48]) : key === 'sea' ? [0.9, 0.98, 1] : g.rgb(PAL.candy[k % 4]);
         g.ball(f.x, key === 'sea' ? 3 + (t * 10 + k * 13) % 30 : 2, f.y, 2.2, 2.2, 2.2, col, 0.4);
       });
@@ -2075,7 +2084,7 @@
       }
       return pts;
     }
-    return { cv: g.cv, render, project: g.project, photoTime };
+    return { cv: g.cv, render, relay, project: g.project, photoTime };
   })();
 
   function drawIntro() {
@@ -2145,14 +2154,29 @@
   });
   window.__intro = () => intro && { t: intro.t, idx: intro.idx };
 
+  const liveCv = document.createElement('canvas'); liveCv.width = 300; liveCv.height = 140; const liveCtx = liveCv.getContext('2d'); let liveN = 0, liveHas = false;
   function draw() {
     const running = phase === 'race';
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
     if (S3 && !(phase === 'bet' && intro && intro.t >= 0)) {
       // 3Dで けしきと うまを えがき、ばんごうや すなけむりは 2Dで かさねる
+      // きょだい スクリーンの ちゅうけい えいぞう（2フレームに 1かい とりなおす）
+      const liveOn = phase !== 'bet' && !(phase === 'race' && photoT > 0);
+      if (liveOn && (liveN++ % 2 === 0)) { S3.relay(clock, running); liveCtx.drawImage(S3.cv, 0, 70, W, 420, 0, 0, 300, 140); liveHas = true; }
       const pts = S3.render(clock, running);
       ctx.drawImage(S3.cv, 0, 0, W, H);
+      if (liveOn && liveHas) {
+        const a = S3.project(340, 68, 205), b = S3.project(460, 68, 205), c = S3.project(340, 12, 205), d = S3.project(460, 12, 205);
+        if (a.w > 0 && b.w > 0 && c.w > 0 && d.w > 0) {
+          const x0 = (a.x + c.x) / 2, x1 = (b.x + d.x) / 2, y0 = (a.y + b.y) / 2, y1 = (c.y + d.y) / 2, hh = y1 - y0;
+          if (x1 > 0 && x0 < W && y1 > 0 && y0 < H && hh > 6) {
+            ctx.drawImage(liveCv, x0, y0, x1 - x0, hh);
+            ctx.fillStyle = '#d6332c'; ctx.fillRect(x0 + hh * 0.05, y0 + hh * 0.06, hh * 0.44, hh * 0.19);
+            ctx.fillStyle = '#fff'; ctx.font = `bold ${(hh * 0.14).toFixed(1)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('● 中継', x0 + hh * 0.27, y0 + hh * 0.16);
+          }
+        }
+      }
       const dirt = race.surface === 'dirt', dcol = race.weather.key === 'rain' ? (dirt ? '140,120,100' : '190,215,240') : race.weather.key === 'snow' ? '255,255,255' : dirt ? '196,160,110' : '226,214,180';
       const photoOn = phase === 'race' && photoT > 0;
       if (!photoOn) for (const d of dust) { const q = S3.project(d.x, 3, d.y); if (q.w <= 0) continue; ctx.fillStyle = `rgba(${dcol},${(d.life * 0.32).toFixed(3)})`; ctx.beginPath(); ctx.arc(q.x, q.y, d.r * q.s * 0.9, 0, 7); ctx.fill(); }
