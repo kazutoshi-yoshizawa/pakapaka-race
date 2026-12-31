@@ -309,7 +309,7 @@
   let lastNames = [];
   // うまの しょうかい（レースの まえに 1とうずつ アップで うつす）
   let intro = null;
-  const INTRO_SEC = 3.4;
+  const INTRO_SEC = 4.5, FIN_SEC = 2.8;   // 1とうずつの しょうかい と、さいごの ぜんいん しゅうごう
   const NICKS = ['そよ風のランナー', '朝焼けのスター', 'いなずま娘', 'のんびり王子', '負けずぎらいのちびっこ', 'みんなのアイドル', '最後に来る男', 'にんじん大好き', '夜空の流れ星'];
   const TITLES = ['にんじんカップ', 'ひだまりステークス', '星空記念', '若葉賞', '夕焼けダービー', 'こもれびカップ', '青空記念'];
   // つくりものの せいせき（なまえから きまるので いつも おなじ）
@@ -855,6 +855,8 @@
       setSpurt() { spurt = true; crowd(0.2, 1.5); },                 // さいごの ちょくせんで わきあがる
       cheerOff() { crowd(0, 3); },                                  // 2ちゃくが ゴールしたら ゆっくり きえる
       bet(n) { seq(n === 10 ? [84, 91] : n === 0 ? [72, 67] : [84], 0.05, 'square', 0.14, 0.08); },
+      don() { seq([43, 36], 0.03, 'triangle', 0.3, 0.24); },                       // なまえが 「ドン」と でる
+      fan() { seq([72, 76, 79, 84], 0.09, 'square', 0.12, 0.18); },                // ぜんいん しゅうごう
       gate() {   // ゲートが ひらく「ガチャッ」：かなものの かるい おと（ガ）→ つよく はねる おと（チャッ）
         if (!ac) return; const t = ac.currentTime + 0.02;
         const clank = (at, vol, freqs, dur) => {
@@ -1861,7 +1863,7 @@
   // しょうかい用（ましかく）と レース用（がめんと おなじ かたち）
   const H3 = (() => {
     const g = make3D(720, 720); if (!g) return null;
-    return { cv: g.cv, render(i, ang, t, lv) { g.setCam([0, 2.5, 7.6], [0.15, 1.42, 0], 0.62, 0.5, 40); g.begin(); g.balls(); g.horse(g.RY(ang), i, t, { lv }); } };
+    return { cv: g.cv, render(i, ang, t, lv, walk) { g.setCam([0, 2.5, 7.6], [0.15, 1.42, 0], 0.62, 0.5, 40); g.begin(); g.balls(); g.horse(g.RY(ang), i, t, walk ? { walk: true } : { lv }); } };
   })();
   const S3 = (() => {
     const g = make3D(W, H); if (!g) return null;
@@ -2090,22 +2092,77 @@
     return { cv: g.cv, render, relay, project: g.project, photoTime };
   })();
 
+  // のうりょくゲージ（みための めやす。かちまけの けいさんには つかわない）
+  function gauges(i) {
+    const h = HORSES[i]; let k = 0; for (const ch of h.name) k = (k * 31 + ch.charCodeAt(0)) % 9973;
+    const lv = CONDS.indexOf(race.cond[i]), cb = [6, 3, 0, -5][lv], cl = v => Math.max(20, Math.min(99, Math.round(v)));
+    return [['スピード', cl({ 1000: 88, 1600: 76, 2100: 64 }[h.best] + k % 9 + cb), '#ff8a5c'], ['スタミナ', cl({ 1000: 58, 1600: 72, 2100: 88 }[h.best] + (k >> 3) % 9 + cb), '#5cc8ff'], ['パワー', cl({ t: 62, b: 74, d: 86 }[h.surf] + (k >> 5) % 9 + cb), '#ffd54a']];
+  }
+  function drawIntroFinale(FONT) {
+    const ft = intro.t - N * INTRO_SEC, ez = x => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
+    ctx.fillStyle = 'rgba(22,26,44,.97)'; ctx.fillRect(0, 0, W, H);
+    const gl = ctx.createLinearGradient(0, 200, 0, 470); gl.addColorStop(0, 'rgba(255,240,200,0)'); gl.addColorStop(0.75, 'rgba(255,240,200,.16)'); gl.addColorStop(1, 'rgba(255,240,200,0)');
+    ctx.fillStyle = gl; ctx.fillRect(0, 200, W, 270);
+    for (let k = 0; k < N; k++) {
+      const a = ez((ft - k * 0.12) / 0.45), cx = 84 + k * 144, lv = CONDS.indexOf(race.cond[k]), cd = race.cond[k];
+      if (a <= 0) continue;
+      ctx.save(); ctx.globalAlpha = a;
+      ctx.fillStyle = 'rgba(255,245,215,.2)'; ctx.beginPath(); ctx.ellipse(cx, 340, 56, 12, 0, 0, 7); ctx.fill();
+      if (H3) { H3.render(k, -0.35, clock + k * 1.3, lv); ctx.drawImage(H3.cv, cx - 100, 272 - 100 + (1 - a) * 60, 200, 200); }
+      ctx.fillStyle = HORSES[k].color; ctx.beginPath(); ctx.arc(cx, 392, 16, 0, 7); ctx.fill();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fff'; ctx.font = `bold 18px ${FONT}`; ctx.fillText(k + 1, cx, 393);
+      ctx.font = `bold 15px ${FONT}`; ctx.fillText(HORSES[k].name, cx, 422, 138);
+      ctx.fillStyle = cd.color; ctx.font = `bold 13px ${FONT}`; ctx.fillText(`${cd.icon}${cd.label}`, cx, 443);
+      ctx.fillStyle = '#cfd6ea'; ctx.fillText(`${race.pop[k]}番人気`, cx, 462);
+      ctx.restore();
+    }
+    const b = ez((ft - 0.95) / 0.3);
+    if (b > 0) {
+      ctx.save(); ctx.translate(W / 2, 112); ctx.scale(2.2 - 1.2 * b, 2.2 - 1.2 * b); ctx.globalAlpha = b; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `bold 84px ${FONT}`; ctx.lineWidth = 10; ctx.strokeStyle = '#c0392b'; ctx.strokeText('出走！', 0, 0); ctx.fillStyle = '#fff6d8'; ctx.fillText('出走！', 0, 0);
+      ctx.restore();
+      ctx.globalAlpha = b; ctx.fillStyle = '#ffe9a8'; ctx.font = `bold 18px ${FONT}`; ctx.textAlign = 'center';
+      ctx.fillText(`第${raceNo}レース　${race.theme.icon}${race.theme.label}・${race.surface === 'dirt' ? 'ダート' : '芝'}${race.dist}m・${race.weather.icon}${race.weather.label}`, W / 2, 186); ctx.globalAlpha = 1;
+    }
+    ctx.fillStyle = '#fff'; ctx.font = `bold 18px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText('🐴 馬の紹介', 22, 30);
+    ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = `bold 14px ${FONT}`; ctx.textAlign = 'right'; ctx.fillText('タップで飛ばす ▶', W - 22, 520);
+  }
   function drawIntro() {
     const FONT = '"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif';
+    if (intro.t >= N * INTRO_SEC) return drawIntroFinale(FONT);
     const i = Math.min(N - 1, Math.floor(intro.t / INTRO_SEC)), u = intro.t / INTRO_SEC - i, h = HORSES[i], cd = race.cond[i], lv = CONDS.indexOf(cd), cr = career(h);
-    const fade = Math.max(0, Math.min(1, u * 6, (1 - u) * 6));
+    const tl = u * INTRO_SEC, ap = (t0, d) => Math.max(0, Math.min(1, (tl - t0) / (d || 0.25))), ez = x => 1 - Math.pow(1 - x, 3);
+    const fade = Math.max(0, Math.min(1, (1 - u) * INTRO_SEC * 4));
     ctx.fillStyle = 'rgba(22,26,44,.97)'; ctx.fillRect(0, 0, W, H);
     ctx.save(); ctx.globalAlpha = fade;
-    // スポットライトと うま（1とう ぶんの じかんで ゆっくり 1しゅう まわる）
-    const g = ctx.createRadialGradient(262, 290, 20, 262, 290, 215);
+    // スポットライト：くらやみから ひかりの おびが おりてきて、あしもとが ひろがる
+    const lit = ez(ap(0, 0.6));
+    ctx.fillStyle = `rgba(255,244,205,${(0.13 * lit).toFixed(3)})`;
+    for (const sd of [-1, 1]) { const sway = Math.sin(clock * 0.7 + sd) * 26; ctx.beginPath(); ctx.moveTo(262 + sd * 150 + sway, -10); ctx.lineTo(262 + sd * 190 + sway, -10); ctx.lineTo(262 + sd * 60 + 150, 440); ctx.lineTo(262 + sd * 60 - 150, 440); ctx.fill(); }
+    const R = 215 * (0.35 + 0.65 * lit), g = ctx.createRadialGradient(262, 290, 20 * lit, 262, 290, R);
     g.addColorStop(0, '#fffdf3'); g.addColorStop(0.75, '#f1e7c8'); g.addColorStop(1, 'rgba(241,231,200,0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(262, 290, 215, 0, 7); ctx.fill();
+    ctx.globalAlpha = fade * lit; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(262, 290, R, 0, 7); ctx.fill(); ctx.globalAlpha = fade;
+    // ぜっこうちょう：オーラと きらきら（ゆっくり ふくらむ）
+    if (lv === 0 && tl > 0.9) {
+      const a = ap(0.9, 0.5), ar = 170 + Math.sin(clock * 4) * 10, ag = ctx.createRadialGradient(262, 300, 40, 262, 300, ar);
+      ag.addColorStop(0, 'rgba(255,170,60,.42)'); ag.addColorStop(1, 'rgba(255,120,40,0)');
+      ctx.globalAlpha = fade * a; ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(262, 300, ar, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ffb347'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (let q = 0; q < 9; q++) { const yy = (clock * 46 + q * 53) % 280; ctx.globalAlpha = fade * a * Math.min(1, yy / 40, (280 - yy) / 80); ctx.font = `${12 + (q % 3) * 5}px sans-serif`; ctx.fillText('✦', 262 + Math.sin(q * 2.1) * 135, 440 - yy); }
+      ctx.globalAlpha = fade;
+    }
     const bob = lv === 0 ? -Math.abs(Math.sin(clock * 6)) * 9 : lv === 1 ? -Math.abs(Math.sin(clock * 3.2)) * 4 : 0;
-    // よこから みた うま。たてのじくで ゆっくり 1しゅう まわる（みぎむき → うしろ → ひだりむき → まえ）
-    const cs = Math.cos(u * Math.PI * 2), sx = (cs < 0 ? -1 : 1) * Math.max(0.1, Math.abs(cs));
-    if (H3) {            // 3Dで うつす（ななめ まえから はじまって ゆっくり 1しゅう）
+    // とうじょう：よこから あるいて はいってくる → ゆっくり 1しゅう まわる
+    const enter = ez(ap(0, 0.9)), ex = (1 - enter) * -430, ru = Math.max(0, (tl - 0.9) / (INTRO_SEC - 0.9));
+    const cs = Math.cos(ru * Math.PI * 2), sx = (cs < 0 ? -1 : 1) * Math.max(0.1, Math.abs(cs));
+    // ちょうしの うごき：ぜっこうちょう＝まえあしを あげて いななく／いまいち＝うつむく
+    const rp = (tl - 1.5) % 2.3, rear = lv === 0 && tl > 1.5 && rp < 0.75 ? Math.sin(Math.PI * rp / 0.75) : 0, tilt = lv === 0 ? -0.2 * rear * (cs < 0 ? -1 : 1) : lv === 3 && enter >= 1 ? 0.05 * (cs < 0 ? -1 : 1) : 0;
+    if (rear > 0.5 && intro.neigh !== i * 10 + Math.floor((tl - 1.5) / 2.3)) { intro.neigh = i * 10 + Math.floor((tl - 1.5) / 2.3); Snd.bet(10); }
+    ctx.save(); ctx.translate(262 + ex, 432); ctx.rotate(tilt); ctx.translate(-262, -432 - rear * 14 + (lv === 3 && enter >= 1 ? 5 : 0));
+    if (H3) {            // 3Dで うつす
       ctx.fillStyle = 'rgba(90,70,40,.25)'; ctx.beginPath(); ctx.ellipse(262, 436, 150, 30, 0, 0, 7); ctx.fill();
-      H3.render(i, -0.6 + u * Math.PI * 2, clock, lv);
+      H3.render(i, -0.6 + ru * Math.PI * 2, clock, lv, enter < 1);
       ctx.drawImage(H3.cv, 262 - 250, 268 - 250, 500, 500);
     } else {             // 3Dが つかえない ブラウザでは よこむきの え
       ctx.fillStyle = 'rgba(90,70,40,.22)'; ctx.beginPath(); ctx.ellipse(262, 428, 36 + 130 * Math.abs(sx), 15, 0, 0, 7); ctx.fill();
@@ -2113,24 +2170,54 @@
       drawHorseSide(i, clock * (lv === 0 ? 2.4 : lv === 3 ? 0.5 : 1.1), lv, sx < 0);
       ctx.restore();
     }
-    // もじ
+    ctx.restore();
+    if (lv === 3 && tl > 1.6) {   // いまいち：あくび
+      const yp = ((tl - 1.6) % 2.4) / 2.4, ya = Math.min(1, yp * 5, (1 - yp) * 3);
+      ctx.globalAlpha = fade * ya; ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.beginPath(); ctx.roundRect(300, 150 - yp * 18, 104, 38, 19); ctx.fill();
+      ctx.fillStyle = '#5a6485'; ctx.font = `bold 18px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('ふぁ〜…', 352, 170 - yp * 18); ctx.globalAlpha = fade;
+    }
+    // ちゅうもくマーク：1ばんにんき＝本命／いちばん にんきが ない＝大穴
+    const hot = race.pop[i] === 1, dark = race.pop[i] === N;
+    if ((hot || dark) && tl > 2.5) {
+      const a = ez(ap(2.5, 0.3));
+      ctx.save(); ctx.translate(128, 96); ctx.rotate(-0.12); ctx.scale(2 - a, 2 - a); ctx.globalAlpha = fade * a;
+      ctx.fillStyle = hot ? '#d6332c' : '#6a3fb5'; ctx.beginPath(); ctx.roundRect(hot ? -70 : -112, -24, hot ? 140 : 224, 48, 12); ctx.fill();
+      ctx.strokeStyle = '#ffe9a8'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = `bold ${hot ? 26 : 20}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(hot ? '◎ 本命' : '💣 大穴・一発あるかも', 0, 1);
+      ctx.restore();
+    }
+    // もじ（じゅんばんに でてくる）
     const x = 500; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = h.color; ctx.beginPath(); ctx.arc(x + 26, 92, 26, 0, 7); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.font = `bold 30px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(i + 1, x + 26, 94); ctx.textAlign = 'left';
-    ctx.fillStyle = '#ffe9a8'; ctx.font = `bold 16px ${FONT}`; ctx.fillText(`「${cr.nick}」`, x + 62, 72);
-    ctx.fillStyle = '#fff'; ctx.font = `bold 44px ${FONT}`; ctx.fillText(h.name, x + 66, 108, W - (x + 66) - 24);
-    pill(x, 150, 214, 42, cd.color); ctx.fillStyle = '#fff'; ctx.font = `bold 23px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(`${cd.icon} ${cd.label}`, x + 107, 172); ctx.textAlign = 'left';
-    const yaruki = [5, 4, 3, 2][lv] - (lv > 0 && (h.name.length + raceNo) % 2 ? 1 : 0);   // やるきは ちょうしに だいたい あう
-    ctx.fillStyle = '#cfd6ea'; ctx.font = `bold 17px ${FONT}`; ctx.fillText('やる気', x, 222);
-    ctx.fillStyle = '#ffd54a'; ctx.font = `bold 24px ${FONT}`; ctx.fillText('★'.repeat(yaruki) + '☆'.repeat(5 - yaruki), x + 66, 222);
-    ctx.fillStyle = '#cfd6ea'; ctx.font = `bold 17px ${FONT}`;
-    ctx.fillText(`${race.style[i].label}・馬場${aptMark(aptS(h, race.surface))}・距離${aptMark(aptD(h, race.dist))}`, x, 258);
-    ctx.fillText(`${race.pop[i]}番人気（単勝 ${fmtOdds(race.oddsS[i])}倍）`, x, 286);
-    ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.beginPath(); ctx.roundRect(x - 12, 312, 384, 150, 14); ctx.fill();
-    ctx.fillStyle = '#ffe9a8'; ctx.font = `bold 15px ${FONT}`; ctx.fillText('これまでの成績', x, 334);
-    ctx.fillStyle = '#fff'; ctx.font = `bold 26px ${FONT}`; ctx.fillText(`${cr.runs}戦 ${cr.wins}勝`, x, 368);
-    ctx.font = `bold 17px ${FONT}`; ctx.fillText(`賞金 ${cr.prize}`, x, 404);
-    ctx.fillText(`主な勝ち：${cr.title}`, x, 434);
+    const nA = ez(ap(0.9, 0.2));
+    if (nA > 0) {
+      if (intro.don !== i) { intro.don = i; Snd.don(); }
+      ctx.save(); ctx.globalAlpha = fade * nA; ctx.translate(x + 26, 92); ctx.scale(2.4 - 1.4 * nA, 2.4 - 1.4 * nA); ctx.translate(-(x + 26), -92);
+      ctx.fillStyle = h.color; ctx.beginPath(); ctx.arc(x + 26, 92, 26, 0, 7); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = `bold 30px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(i + 1, x + 26, 94); ctx.textAlign = 'left';
+      ctx.fillStyle = '#ffe9a8'; ctx.font = `bold 16px ${FONT}`; ctx.fillText(`「${cr.nick}」`, x + 62, 72);
+      ctx.fillStyle = '#fff'; ctx.font = `bold 44px ${FONT}`; ctx.fillText(h.name, x + 66, 108, W - (x + 66) - 24);
+      ctx.restore();
+    }
+    const show = (t0, fn) => { const a = ap(t0, 0.3); if (a <= 0) return; ctx.save(); ctx.globalAlpha = fade * a; ctx.translate((1 - ez(a)) * 26, 0); fn(a); ctx.restore(); };
+    show(1.3, () => { pill(x, 134, 196, 38, cd.color); ctx.fillStyle = '#fff'; ctx.font = `bold 21px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(`${cd.icon} ${cd.label}`, x + 98, 154); ctx.textAlign = 'left';
+      const yaruki = [5, 4, 3, 2][lv] - (lv > 0 && (h.name.length + raceNo) % 2 ? 1 : 0);   // やるきは ちょうしに だいたい あう
+      ctx.fillStyle = '#cfd6ea'; ctx.font = `bold 15px ${FONT}`; ctx.fillText('やる気', x + 210, 154);
+      ctx.fillStyle = '#ffd54a'; ctx.font = `bold 20px ${FONT}`; ctx.fillText('★'.repeat(yaruki) + '☆'.repeat(5 - yaruki), x + 262, 154); });
+    gauges(i).forEach(([lb, v, col], q) => show(1.6 + q * 0.18, () => {
+      const y = 198 + q * 27, gk = ez(ap(1.75 + q * 0.18, 0.8));
+      ctx.fillStyle = '#cfd6ea'; ctx.font = `bold 15px ${FONT}`; ctx.fillText(lb, x, y);
+      ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.beginPath(); ctx.roundRect(x + 78, y - 8, 240, 16, 8); ctx.fill();
+      ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(x + 78, y - 8, Math.max(16, 240 * v / 100 * gk), 16, 8); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = `bold 16px ${FONT}`; ctx.fillText(Math.round(v * gk), x + 328, y + 1); }));
+    show(2.4, () => { ctx.fillStyle = '#cfd6ea'; ctx.font = `bold 16px ${FONT}`;
+      ctx.fillText(`${race.style[i].label}・馬場${aptMark(aptS(h, race.surface))}・距離${aptMark(aptD(h, race.dist))}`, x, 290);
+      const roll = tl < 3.1 ? race.oddsS[i] * (0.55 + ((clock * 9) % 1) * 0.9) : race.oddsS[i];   // ばいりつは すうじが まわってから とまる
+      ctx.fillText(`${race.pop[i]}番人気　単勝`, x, 318); ctx.fillStyle = tl < 3.1 ? '#fff' : '#ffd54a'; ctx.font = `bold 24px ${FONT}`; ctx.fillText(`${fmtOdds(roll)}倍`, x + 150, 318); });
+    show(3.0, () => { ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.beginPath(); ctx.roundRect(x - 12, 342, 384, 122, 14); ctx.fill();
+      ctx.fillStyle = '#ffe9a8'; ctx.font = `bold 14px ${FONT}`; ctx.fillText('これまでの成績', x, 360);
+      ctx.fillStyle = '#fff'; ctx.font = `bold 24px ${FONT}`; ctx.fillText(`${cr.runs}戦 ${cr.wins}勝`, x, 390);
+      ctx.font = `bold 16px ${FONT}`; ctx.fillText(`賞金 ${cr.prize}`, x + 150, 392);
+      ctx.fillText(`主な勝ち：${cr.title}`, x, 426); });
     ctx.restore();
     // なんとうめか と スキップ
     for (let k = 0; k < N; k++) { ctx.fillStyle = k === i ? '#ffd54a' : 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(W / 2 - 50 + k * 20, 520, k === i ? 6 : 4, 0, 7); ctx.fill(); }
@@ -2146,6 +2233,7 @@
   }
   cv.addEventListener('pointerdown', e => {
     if (!(phase === 'bet' && intro && intro.t >= 0)) return;
+    if (intro.t >= N * INTRO_SEC) { intro = null; return; }   // ぜんいん しゅうごうは どこを タップしても とばす
     const rc = cv.getBoundingClientRect(), px = (e.clientX - rc.left) * W / rc.width, py = (e.clientY - rc.top) * H / rc.height;
     if (Math.hypot(px - 262, py - 285) < 215) {          // うまを なでる（とばさない）
       const k = Math.min(N - 1, Math.floor(intro.t / INTRO_SEC)), nm = HORSES[k].name;
@@ -2267,10 +2355,11 @@
     if (phase === 'bet' && intro) {          // しょうかいの あいだは のこりじかんを へらさない
       intro.t += dt;
       const k = Math.floor(intro.t / INTRO_SEC);
-      if (k >= N) intro = null;
+      if (intro.t >= N * INTRO_SEC + FIN_SEC) intro = null;
+      else if (k >= N) { if (intro.idx !== N) { intro.idx = N; Snd.fan(); say('以上6頭、まもなく出走！', '以上、6頭。まもなく、出走です！'); } }
       else if (k >= 0 && k !== intro.idx) {
-        intro.idx = k; const cd = race.cond[k];
-        say(`${nmK(k)}、${cd.label}！`, `${nmS(k)}。${['絶好調', '好調', 'ふつう', 'いまいち'][CONDS.indexOf(cd)]}です！`);
+        intro.idx = k; const cd = race.cond[k], tag = race.pop[k] === 1 ? '1番人気の本命です！' : race.pop[k] === N ? '大穴、一発あるかも！' : '';
+        say(`${nmK(k)}、${cd.label}！`, `${nmS(k)}。${['絶好調', '好調', 'ふつう', 'いまいち'][CONDS.indexOf(cd)]}です！${tag}`);
       }
       $('timer').textContent = '馬の紹介';
     } else if (phase === 'bet') {
