@@ -190,7 +190,7 @@
   <div id="stage"><canvas id="cv" width="900" height="560"></canvas></div>
   <div id="actions">
   <button id="rlBtn">🥕 ルーレットを止める！</button>
-  <button id="cheerBtn"><span class="t" id="cheerT">👆 連打で応援！</span><span class="s" id="cheerS"></span><span class="g"><i id="cheerG"></i></span></button>
+  <button id="cheerBtn"><span class="t" id="cheerT">連打で応援！</span><span class="g"><i id="cheerG"></i></span></button>
   </div>
   <div id="mybets" class="card"></div>
   <div id="msg"></div>
@@ -231,7 +231,7 @@
       <ul id="records"></ul>
       <h2 style="margin-top:12px">最近の結果</h2>
       <ul id="hist"></ul>
-      <div class="note">星が5個たまると「宝箱チャンス」！ 箱からは、次のレースで使えるアイテム（🥕🎫👑🛡️🍀）が出るよ。最後の直線では、レース画面の下に「👆 連打で応援！」ボタンが出るので、連打して、いちばん多く賭けた馬を応援しよう（ほんの少しだけ速くなるよ）。<br>2連単・馬連・ワイドのどれかを3レース続けて当てるとジャックポット！（単勝・複勝は数えないよ）<br>5レースに1回はグランプリ（配当1.2倍）。<br>メダルは遊び用で、お金にはなりません。</div>
+      <div class="note">星が5個たまると「宝箱チャンス」！ 箱からは、次のレースで使えるアイテム（🥕🎫👑🛡️🍀）が出るよ。最後の直線では、レース画面の下に「◯番 連打で応援！」ボタンが出るので、連打して、いちばん多く賭けた馬を応援しよう（ほんの少しだけ速くなるよ）。<br>2連単・馬連・ワイドのどれかを3レース続けて当てるとジャックポット！（単勝・複勝は数えないよ）<br>5レースに1回はグランプリ（配当1.2倍）。<br>メダルは遊び用で、お金にはなりません。</div>
     </div>
   </div>
 </div>
@@ -2164,10 +2164,9 @@
       const on = !!cheerOn(), b = $('cheerBtn'); CH.pop = Math.max(0, CH.pop - 0.14);
       b.classList.toggle('on', on);
       if (on) {
-        const full = CH.n >= CH_MAX, sub = `${CH.h + 1}番 ${HORSES[CH.h].name}　いま${ranking().indexOf(CH.h) + 1}番手`;
+        const full = CH.n >= CH_MAX;
         b.classList.toggle('full', full); b.classList.toggle('hit', CH.pop > 0.5);
-        const t = full ? '📣 パワー全開！' : '👆 連打で応援！'; if ($('cheerT').textContent !== t) $('cheerT').textContent = t;
-        if ($('cheerS').textContent !== sub) $('cheerS').textContent = sub;
+        const t = `${CH.h + 1}番 連打で応援！`; if ($('cheerT').textContent !== t) $('cheerT').textContent = t;
         $('cheerG').style.width = (100 * CH.n / CH_MAX) + '%';
       }
     }   // スマホでも おしやすい おおきな とめる ボタン
