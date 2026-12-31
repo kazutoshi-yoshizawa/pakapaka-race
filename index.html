@@ -91,6 +91,22 @@
   .note { font-size:12px; color:#6b675c; margin-top:8px; }
   #bonus { position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; align-items:center; justify-content:center; padding:16px; }
   #bonus .box { background:var(--card); border-radius:16px; padding:20px; text-align:center; max-width:420px; width:100%; }
+  #giftDlg { display:none; position:fixed; inset:0; z-index:60; background:rgba(40,30,10,.55); align-items:center; justify-content:center; padding:12px; }
+  #giftDlg.on { display:flex; }
+  #giftDlg .box { background:#fffdf7; border-radius:18px; padding:18px; width:min(440px,100%); max-height:92vh; overflow:auto; text-align:center; }
+  #giftDlg h2 { margin:0 0 10px; font-size:22px; }
+  #giftDlg p { margin:8px 0; font-size:15px; } #giftDlg .sub { font-size:13px; color:#6b6558; }
+  #giftDlg button { font:inherit; font-weight:700; padding:10px 14px; border-radius:12px; border:2px solid var(--line); background:#fff; color:#2b2a26; }
+  #giftDlg .tabs { display:flex; gap:8px; margin-bottom:8px; } #giftDlg .tabs button { flex:1; } #giftDlg .tabs .on { background:#3f7d58; color:#fff; border-color:#3f7d58; }
+  #giftDlg .amt { display:flex; align-items:center; justify-content:center; gap:14px; margin:10px 0; } #giftDlg .amt b { font-size:26px; min-width:120px; }
+  #giftDlg select, #giftDlg input { font:inherit; font-size:17px; padding:9px; border-radius:10px; border:2px solid var(--line); max-width:100%; }
+  #giftDlg input { width:100%; box-sizing:border-box; text-align:center; letter-spacing:2px; margin:6px 0; }
+  #giftDlg .main { display:block; width:100%; margin:12px 0 6px; padding:14px; font-size:18px; color:#fff; background:#e0527c; border:none; }
+  #giftDlg .main:disabled { background:#cfc9bb; }
+  #giftDlg .code { font-size:24px; font-weight:700; letter-spacing:3px; padding:12px; margin:8px 0; background:#fff6d8; border:2px solid #e8c95a; border-radius:12px; user-select:all; -webkit-user-select:all; word-break:break-all; }
+  #giftDlg .row { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; } #giftDlg .row button { font-size:14px; padding:9px 10px; }
+  #giftDlg .ok { font-size:18px; font-weight:700; color:#2f7a4f; } #giftDlg .ng { color:#c0392b; font-weight:700; }
+  #gClose { margin-top:10px; }
   #bonus .gifts { display:flex; gap:12px; justify-content:center; margin:16px 0; }
   #bonus .gift { font-size:44px; background:#fff; border:2px solid var(--line); border-radius:12px; width:96px; height:96px; }
   #bonus .gift span { display:block; font-size:11px; font-weight:700; line-height:1.2; }
@@ -115,6 +131,7 @@
     <div class="pill">星 <span id="stars"></span></div>
     <div class="pill" id="itemsPill" style="display:none">🎒 <span id="items"></span></div>
     <div class="pill">🏆 ジャックポット <b id="pot">0</b> <span id="jpStreak" style="font-size:13px"></span></div>
+    <button class="tgl" id="giftBtn" style="opacity:1;color:#2b2a26;border-color:#e0527c;background:#fff">🎁 メダルをあげる・もらう</button>
     <button class="tgl on" id="sndBtn">🔊 音</button>
     <button class="tgl on" id="voiceBtn">🎤 実況</button>
     <button class="tgl" id="calmBtn">🌸 落ち着いた色</button>
@@ -169,6 +186,32 @@
   </div>
 </div>
 
+<div id="giftDlg">
+  <div class="box">
+    <h2>🎁 メダルのプレゼント</h2>
+    <div class="tabs"><button id="gTabSend" class="on">あげる</button><button id="gTabGet">もらう</button></div>
+    <div id="gSend">
+      <p>友だちや家族に、メダルをあげよう。</p>
+      <div class="amt"><button id="gMinus">−10</button><b><span id="gAmt">10</span> 枚</b><button id="gPlus">＋10</button></div>
+      <p class="sub" id="gLimit"></p>
+      <label>ひとこと <select id="gMsg"></select></label>
+      <button class="main" id="gMake">プレゼントコードを作る</button>
+      <div id="gOut" style="display:none">
+        <p class="ok" id="gOutTitle"></p>
+        <div class="code" id="gCode"></div>
+        <div class="row"><button id="gCopyLink">🔗 リンクをコピー</button><button id="gCopyCode">📋 コードをコピー</button><button id="gShare">📤 送る</button></div>
+        <p class="sub">相手がリンクを開くか、「もらう」でコードを入力すると、メダルがふえるよ。コードはなくさないでね（作り直しはできないよ）。</p>
+      </div>
+    </div>
+    <div id="gGet" style="display:none">
+      <p>もらったプレゼントコードを入力してね。</p>
+      <input id="gIn" placeholder="例：ABC-DEFG-HJKL" autocomplete="off" autocapitalize="characters">
+      <button class="main" id="gUse">メダルを受け取る</button>
+      <p id="gRes"></p>
+    </div>
+    <button id="gClose">とじる</button>
+  </div>
+</div>
 <div id="bonus">
   <div class="box">
     <h2>🎁 宝箱チャンス！</h2>
@@ -277,7 +320,7 @@
     guard:  { icon: '🛡️', name: 'おまもり',       desc: '次に全部はずれたとき、賭けたメダルの半分がもどるよ。' },
     clover: { icon: '🍀', name: 'クローバー', desc: 'ジャックポットの連続（●）が1つ進んだよ。' },
   };
-  let inv = {};
+  let inv = {}, usedGifts = [], madeGifts = [];   // つかった／つくった プレゼントコード
   const JP_STREAK = 3;   // なんレース つづけて あてると ジャックポットか
   let hitStreak = 0;
   // ---- やりこみ：れんしょう・コースレコード・よそうランク・ミッション ----
@@ -297,8 +340,8 @@
     { id: 'pair',  text: '馬連かワイドを当てる',     reward: 15, test: c => c.pairHit },
   ];
   const RANKS = [[0, '見習い'], [3, 'かけだし予想屋'], [8, 'なかなかの予想屋'], [15, '目きき'], [30, '予想の達人'], [60, '伝説の予想屋']];
-  try { const e = JSON.parse(localStorage.getItem('pakapaka_more') || '{}'); streak = e.streak || {}; records = e.records || {}; xp = e.xp || 0; hitStreak = e.hitStreak || 0; inv = e.inv || {}; bond = e.bond || {}; seen = e.seen || {}; missions = (e.missions || []).filter(id => MISSIONS.some(m => m.id === id)); } catch (e) {}
-  const saveMore = () => { try { localStorage.setItem('pakapaka_more', JSON.stringify({ streak, records, xp, missions, bond, seen, hitStreak, inv })); } catch (e) {} };
+  try { const e = JSON.parse(localStorage.getItem('pakapaka_more') || '{}'); streak = e.streak || {}; records = e.records || {}; xp = e.xp || 0; hitStreak = e.hitStreak || 0; inv = e.inv || {}; usedGifts = e.usedGifts || []; madeGifts = e.madeGifts || []; bond = e.bond || {}; seen = e.seen || {}; missions = (e.missions || []).filter(id => MISSIONS.some(m => m.id === id)); } catch (e) {}
+  const saveMore = () => { try { localStorage.setItem('pakapaka_more', JSON.stringify({ streak, records, xp, missions, bond, seen, hitStreak, inv, usedGifts: usedGifts.slice(-300), madeGifts: madeGifts.slice(-300) })); } catch (e) {} };
   function fillMissions() { while (missions.length < 3) { const rest = MISSIONS.filter(m => !missions.includes(m.id)); missions.push(rest[Math.floor(Math.random() * rest.length)].id); } }
   fillMissions();
   const fmtTime = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
@@ -996,6 +1039,65 @@
   let photoT = 0, photoHit = 0; const PHOTO_SEC = 6, PHOTO_GAP = 0.05;   // PHOTO_GAP＝ハナ差・アタマ差（0.3ばしん みまん）の ときだけ しゃしんはんてい   // しゃしんはんていの えんしゅつの じかん
   window.__goal = () => ({ shown: goalShown(), dist: race.dist, lead: race.T ? +Math.max(...HORSES.map((_, i) => pos(i))).toFixed(3) : 0 });
   $('itemsPill').onclick = () => { const e = $('itemsInfo'); e.style.display = e.style.display === 'block' ? 'none' : 'block'; };
+  // ── メダルの プレゼント（サーバーが ないので、あいことばの コードで わたす） ──
+  const G_MSG = ['（なし）', 'がんばってね！', 'いつもありがとう！', 'いっしょに遊ぼう！', 'おめでとう！', '大当たりしますように！'];
+  const G_ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // まちがえやすい 0・O・1・I は つかわない
+  const gSum = b => { let h = 2166136261; for (const ch of b + ':pakapaka-gift') { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return G_ABC[h % 32] + G_ABC[(h >>> 5) % 32]; };
+  const gFmt = c => c.slice(0, 3) + '-' + c.slice(3, 7) + '-' + c.slice(7);
+  function gMakeCode(amt, mi) {
+    const n = amt / 10; let body = G_ABC[(n >> 5) % 32] + G_ABC[n % 32] + G_ABC[mi];
+    for (let i = 0; i < 6; i++) body += G_ABC[Math.floor(Math.random() * 32)];
+    return body + gSum(body);   // 3＋6＋2＝11もじ
+  }
+  function gParse(txt) {
+    const c = String(txt || '').toUpperCase().replace(/O/g, '0').replace(/[^0-9A-Z]/g, '');
+    if (c.length !== 11 || [...c].some(ch => G_ABC.indexOf(ch) < 0) || gSum(c.slice(0, 9)) !== c.slice(9)) return null;
+    const amt = (G_ABC.indexOf(c[0]) * 32 + G_ABC.indexOf(c[1])) * 10, mi = G_ABC.indexOf(c[2]);
+    return amt >= 10 && mi < G_MSG.length ? { code: c, amt, mi } : null;
+  }
+  function gRedeem(txt) {
+    const g = gParse(txt);
+    if (!g) return { ok: false, text: 'コードが正しくないみたい。もう一度たしかめてね。' };
+    if (madeGifts.includes(g.code)) return { ok: false, text: 'これは自分で作ったコードだよ。相手に送ってね。' };
+    if (usedGifts.includes(g.code)) return { ok: false, text: 'このコードは、もう受け取りずみだよ。' };
+    usedGifts.push(g.code); medals += g.amt; save(); saveMore(); renderAll(); Snd.prize();
+    return { ok: true, text: `🎁 ${g.amt}枚もらったよ！` + (g.mi ? `「${G_MSG[g.mi]}」` : '') };
+  }
+  let gAmt = 10, gLast = '';
+  const gMax = () => Math.min(9990, Math.floor((medals - 10) / 10) * 10);   // 10まいは てもとに のこす
+  const gLink = () => location.href.split('#')[0] + '#gift=' + gLast;
+  function gRender() {
+    const mx = gMax(); gAmt = Math.max(10, Math.min(gAmt, mx));
+    $('gAmt').textContent = mx >= 10 ? gAmt : 0; $('gMake').disabled = mx < 10; $('gMinus').disabled = gAmt <= 10; $('gPlus').disabled = gAmt >= mx;
+    $('gLimit').textContent = mx >= 10 ? `いまのメダル ${medals}枚（あげられるのは ${mx}枚まで。10枚は手元にのこるよ）` : `メダルが20枚以上あるときに、あげられるよ（いま ${medals}枚）`;
+  }
+  function gTab(send) { $('gSend').style.display = send ? '' : 'none'; $('gGet').style.display = send ? 'none' : ''; $('gTabSend').classList.toggle('on', send); $('gTabGet').classList.toggle('on', !send); }
+  function gOpen(send) { $('giftDlg').classList.add('on'); gTab(send); gRender(); }
+  G_MSG.forEach((m, i) => { const o = document.createElement('option'); o.value = i; o.textContent = m; $('gMsg').appendChild(o); });
+  $('giftBtn').onclick = () => { $('gOut').style.display = 'none'; $('gRes').textContent = ''; gOpen(true); };
+  $('gClose').onclick = () => $('giftDlg').classList.remove('on');
+  $('gTabSend').onclick = () => gTab(true); $('gTabGet').onclick = () => gTab(false);
+  $('gMinus').onclick = () => { gAmt -= 10; gRender(); }; $('gPlus').onclick = () => { gAmt += 10; gRender(); };
+  $('gMake').onclick = () => {
+    if (gMax() < 10 || gAmt > gMax()) return;
+    const mi = +$('gMsg').value, amt = gAmt; gLast = gMakeCode(amt, mi);
+    medals -= amt; madeGifts.push(gLast); save(); saveMore(); renderAll(); Snd.bet(0);
+    $('gOutTitle').textContent = `${amt}枚のプレゼントコードができたよ！`; $('gCode').textContent = gFmt(gLast); $('gOut').style.display = '';
+    $('gShare').style.display = navigator.share ? '' : 'none'; gRender();
+  };
+  const gCopy = (txt, btn) => { const done = () => { const t = btn.textContent; btn.textContent = '✅ コピーしたよ'; setTimeout(() => { btn.textContent = t; }, 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, () => prompt('コピーしてね', txt)); else prompt('コピーしてね', txt); };
+  $('gCopyLink').onclick = e => gCopy(gLink(), e.currentTarget);
+  $('gCopyCode').onclick = e => gCopy(gFmt(gLast), e.currentTarget);
+  $('gShare').onclick = () => { try { navigator.share({ title: 'ぱかぱかメダルレース', text: `メダルのプレゼントだよ！ コード：${gFmt(gLast)}`, url: gLink() }).catch(() => {}); } catch (e) {} };
+  $('gUse').onclick = () => { const r = gRedeem($('gIn').value); $('gRes').textContent = r.text; $('gRes').className = r.ok ? 'ok' : 'ng'; if (r.ok) $('gIn').value = ''; };
+  function gFromHash() {   // リンクから ひらいた とき
+    const m = /[#&]gift=([0-9A-Za-z-]+)/.exec(location.hash); if (!m) return;
+    try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) {}
+    const r = gRedeem(m[1]); gOpen(false); $('gRes').textContent = r.text; $('gRes').className = r.ok ? 'ok' : 'ng';
+  }
+  window.addEventListener('hashchange', gFromHash); setTimeout(gFromHash, 400);
+  window.__gift = { make: gMakeCode, parse: gParse };
   window.__forcePhoto = v => { window.__fp = v !== false; }; window.__ph = () => photoT;
   // 1しゅうより ながい レースでは、ゴールラインは さいごの 1しゅうに はいってから だす（1しゅうめに ゴールと まちがえない ため）
   function goalShown() {
