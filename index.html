@@ -60,7 +60,7 @@
     body.zoom .wrap { padding-bottom:60px; }
     #mybets { margin-top:6px; } #msg { margin:6px 0; font-size:14px; min-height:0; }
     #cheerBtn, #rlBtn { margin-top:6px; }
-    #cheerBtn { padding:16px 16px 18px; } #cheerBtn .t { font-size:27px; }
+    #cheerBtn { padding:16px 10px 18px; } #cheerBtn .t { font-size:24px; white-space:nowrap; }
     #rlBtn { padding:20px; font-size:22px; }
     html, body { overflow-anchor:none; }                               /* ボタンが でたり きえたり しても がめんが ずれない ように */
     body.zoom #actions { min-height:128px; }                           /* ルーレット・おうえんの ボタンの ばしょを あけておく */
@@ -190,7 +190,7 @@
   <div id="stage"><canvas id="cv" width="900" height="560"></canvas></div>
   <div id="actions">
   <button id="rlBtn">🥕 ルーレットを止める！</button>
-  <button id="cheerBtn"><span class="t" id="cheerT"><span class="n" id="cheerN"></span>番 連打で応援！</span><span class="g"><i id="cheerG"></i></span></button>
+  <button id="cheerBtn"><span class="t" id="cheerT">👆 <span class="n" id="cheerN"></span>番 連打で応援！</span><span class="g"><i id="cheerG"></i></span></button>
   </div>
   <div id="mybets" class="card"></div>
   <div id="msg"></div>
