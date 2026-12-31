@@ -1472,6 +1472,7 @@
     const mix = (c, d, k) => c.map((v, q) => v + (d[q] - v) * k);
     const PAL = { space: ['#e58f5a', '#7fd0c4', '#e6c86a', '#c58bff', '#f08aa5'], sea: ['#ff8fa3', '#ffb347', '#c58bff', '#6fe0c0'], candy: ['#ff7fb0', '#7fc8ff', '#ffc94d', '#b98cff'] };
     const POND = { turf: '#6dbbe3', space: '#7a5ce0', sea: '#78d7f5', candy: '#ff9fc0' };
+    let gate = null;
     function render(t, running) {
       const th = race.theme, key = th.key, surf = g.rgb(race.surface === 'dirt' ? th.dirt : th.turf);
       // ななめ うえから おいかける カメラ。ちかづくほど ひくく かまえる
@@ -1503,6 +1504,28 @@
       // ゴールの はしら と スタートの せん
       for (const z of [CY + R_IN - 3, CY + R_OUT + 3]) { g.ball(GOAL_WX, 16, z, 2.2, 16, 2.2, [0.85, 0.2, 0.18], 0.4); g.ball(GOAL_WX, 34, z, 4, 4, 4, [1, 0.85, 0.3], 0.8); }
       if (phase !== 'result') for (let q = 0; q <= 8; q++) { const sp = trackPoint(-race.Lw + 18, R_IN + 4 + q * (R_OUT - R_IN - 8) / 8); g.ball(sp.x, 0.3, sp.y, 2.6, 0.4, 2.6, [1, 1, 1], 0); }
+      // スタートの ゲート（かけている あいだは とじていて、スタートで ひらき、すこしして かたづく）
+      if (phase === 'bet') gate = HORSES.map((_, i) => { const p = horsePt(i); return { x: p.x, y: p.y, a: p.a, w: halfW(i) + 3.2 }; });
+      const gs = phase === 'bet' ? 1 : phase === 'race' ? Math.max(0, 1 - Math.max(0, raceT - 1.8) / 1.0) : 0;
+      if (gate && gs > 0) {
+        const steel = [0.9, 0.92, 0.95], green = [0.16, 0.5, 0.33], shut = phase === 'bet' || raceT < 0.12;
+        const beads = (x0, z0, x1, z1, y, n, r, col, gl) => { for (let q = 0; q <= n; q++) g.ball(x0 + (x1 - x0) * q / n, y, z0 + (z1 - z0) * q / n, r, r, r, col, gl); };
+        gate.forEach((q, i) => {
+          const fx = Math.cos(q.a), fz = Math.sin(q.a), lx = -fz, lz = fx, Ht = 30 * gs, F = 26, B = -24;
+          const at = (f, l) => [q.x + fx * f + lx * l, q.y + fz * f + lz * l];
+          const [ax, az] = at(F, -q.w), [bx, bz] = at(F, q.w), [cx, cz] = at(B, -q.w), [dx, dz] = at(B, q.w);
+          for (const [px, pz] of [[ax, az], [bx, bz], [cx, cz], [dx, dz]]) g.ball(px, Ht / 2, pz, 1.7, Ht / 2, 1.7, steel, 0.7);   // はしら
+          beads(ax, az, cx, cz, Ht, 6, 1.5, steel, 0.6); beads(bx, bz, dx, dz, Ht, 6, 1.5, steel, 0.6);                               // うえの よこぼう
+          beads(ax, az, bx, bz, Ht + 2, 4, 2.4, green, 0.5);                                                                          // まえの はり
+          g.ball(q.x + fx * F, Ht + 7, q.y + fz * F, 4.2, 4.2, 4.2, g.rgb(HORSES[i].color), 0.6);                                     // ばんごうの いろの たま
+          if (shut) { beads(ax, az, bx, bz, Ht * 0.36, 4, 1.6, g.rgb(HORSES[i].color), 0.5); beads(ax, az, bx, bz, Ht * 0.62, 4, 1.6, steel, 0.6); }   // とびら（とじている）
+          else {   // ひらいた とびら：りょうわきへ はねる
+            const op = Math.min(1, raceT / 0.35) * 1.2, ox = Math.cos(q.a - op) , oz = Math.sin(q.a - op), ox2 = Math.cos(q.a + op), oz2 = Math.sin(q.a + op);
+            beads(ax, az, ax + (-oz) * q.w * 0.9, az + ox * q.w * 0.9, Ht * 0.5, 2, 1.6, g.rgb(HORSES[i].color), 0.5);
+            beads(bx, bz, bx - (-oz2) * q.w * 0.9, bz - ox2 * q.w * 0.9, Ht * 0.5, 2, 1.6, g.rgb(HORSES[i].color), 0.5);
+          }
+        });
+      }
       // うま
       const pts = [];
       for (let i = 0; i < N; i++) {
