@@ -491,9 +491,18 @@
   // おうえんしている うま（たんしょう・ふくしょう・2れんたんの 1着に かけた うま）
   function myHorses() { const m = []; for (let i = 0; i < N; i++) if (single[i] || placeB[i] || exacta[i].some(Boolean) || quin[i].some(Boolean) || wide[i].some(Boolean) || quin.some(r => r[i]) || wide.some(r => r[i])) m.push(i); return m; }
 
+  // グランプリだけ：ファンファーレが なり、1とうずつ ゲートに はいってから スタート
+  let gateT = 0, gateDone = false; const GATE_SEC = 7.4;
+  const gateOff = i => phase === 'gate' ? 78 * (1 - Math.max(0, Math.min(1, (gateT - 1.6 - [0, 2, 4, 1, 3, 5][i] * 0.62) / 1.5))) : 0;   // ゲートの うしろから あるいて はいる（きすうの ばんごうが さき）
   function startRace() {
     intro = null;
     if (phase !== 'bet') return;
+    if (race.gp && S3 && !gateDone) {
+      phase = 'gate'; gateT = 0; Snd.setMode('result'); Snd.fanfareGP();
+      setMsg('👑 グランプリ！ ファンファーレが鳴りひびき、各馬がゲートに入ります。'); say('グランプリ！ 各馬、ゲートイン！', 'さあグランプリです！ 各馬、ゲートに入ります！');
+      renderAll(); return;
+    }
+    gateDone = false;
     phase = 'race'; raceT = 0; cool = 0; photoT = 0;
     if (totalBet()) lastBet = { s: single.slice(), p: placeB.slice(), e: exacta.map(r => r.slice()), q: quin.map(r => r.slice()), w: wide.map(r => r.slice()) };
     const w = race.p.slice();
@@ -638,16 +647,9 @@
       noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
       const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       const src = ac.createBufferSource(); src.buffer = noiseBuf; src.loop = true;         // かんせい
-      crowdGain = ac.createGain(); crowdGain.gain.value = 0; crowdGain.connect(master);
-      // 「ザーッ」に ならないよう、ひとの こえの たかさ（ワー）に しぼった おとを 3つ かさね、それぞれ ゆっくり ゆらす
-      [[620, 2.2, 0.9, 0.37], [1150, 2.6, 0.75, 0.53], [2500, 3.5, 0.3, 0.71], [330, 1.2, 0.35, 0.23]].forEach(([fq, q, vol, rate]) => {
-        const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = fq; bp.Q.value = q;
-        const g = ac.createGain(); g.gain.value = vol;
-        const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = rate; lg.gain.value = vol * 0.45; lfo.connect(lg); lg.connect(g.gain);   // おおきさの ゆれ
-        const lfo2 = ac.createOscillator(), lg2 = ac.createGain(); lfo2.frequency.value = rate * 0.61; lg2.gain.value = fq * 0.12; lfo2.connect(lg2); lg2.connect(bp.frequency);   // こえの たかさの ゆれ
-        src.connect(bp); bp.connect(g); g.connect(crowdGain); lfo.start(); lfo2.start();
-      });
-      src.start();
+      const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1100; bp.Q.value = 0.6;   // まえと おなじ かんせいの おと
+      crowdGain = ac.createGain(); crowdGain.gain.value = 0;
+      src.connect(bp); bp.connect(crowdGain); crowdGain.connect(master); src.start();
       setInterval(schedule, 25);
       setMode(mode);
       if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
@@ -740,6 +742,15 @@
       },
       bonus() { seq([79, 84, 88, 91, 96], 0.07, 'triangle', 0.18, 0.25); },
       setGrade(g) { grade = g; },
+      fanfareGP() {   // グランプリの スタートまえの ファンファーレ（このゲームの ために つくった ふし）。きんかん＋ティンパニ
+        if (!ac) return; const t0 = ac.currentTime + 0.25, b = 0.2;
+        const brass = (m, at, d, v) => { tone(m, at, d, 'sawtooth', v, sfx); tone(m - 12, at, d, 'square', v * 0.45, sfx); tone(m + 7, at, d, 'triangle', v * 0.35, sfx); };
+        const line = [[67, 0, 1], [67, 1, 0.5], [67, 1.5, 0.5], [72, 2, 2], [67, 4, 1], [72, 5, 1], [76, 6, 2.5], [74, 9, 0.5], [76, 9.5, 0.5], [77, 10, 1], [76, 11, 1], [74, 12, 1], [79, 13, 3], [79, 17, 0.5], [79, 17.5, 0.5], [81, 18, 1], [83, 19, 1], [84, 20, 5]];
+        line.forEach(([m, at, d]) => brass(m, t0 + at * b, d * b * 0.95, 0.12));
+        [0, 2, 4, 6, 8, 10, 12, 13, 16, 18, 19, 20].forEach(q => { kick(t0 + q * b, 0.7, sfx); tone(43, t0 + q * b, 0.3, 'sine', 0.3, sfx); });
+        [72, 76, 79].forEach(m => tone(m, t0 + 20 * b, 5 * b, 'sawtooth', 0.06, sfx));                    // さいごの わおん
+        for (let q = 0; q < 10; q++) noise(t0 + (19 + q * 0.1) * b, 0.05, 2500, 0.18, sfx);               // こだいこの ロール
+      },
       fanfare(g) {   // かくの たかい レースの まえに みじかい ファンファーレ
         if (!ac) return; const t0 = ac.currentTime + 0.05, ns = g === 2 ? [72, 72, 72, 77, 81, 77, 81, 84] : [72, 76, 79, 84], gap = g === 2 ? [0, 0.14, 0.28, 0.42, 0.7, 0.98, 1.12, 1.26] : [0, 0.14, 0.28, 0.42];
         ns.forEach((m, k) => { const last = k === ns.length - 1, d = last ? 0.8 : 0.2; tone(m, t0 + gap[k], d, 'sawtooth', 0.11, sfx); tone(m - 12, t0 + gap[k], d, 'square', 0.05, sfx); if (last) [4, 7].forEach(iv => tone(m - 12 + iv, t0 + gap[k], d, 'sawtooth', 0.06, sfx)); });
@@ -913,7 +924,7 @@
     return Math.pow(u, race.style[i].exp) + 0.012 * Math.sin(raceT * 1.7 + race.phaseOff[i]) * 4 * u * (1 - u);
   }
   const horsePt = i => {   // ゴールから さかのぼって ばしょを きめる
-    const p = trackPoint((pos(i) - 1) * race.Lw, laneR(i));
+    const p = trackPoint((pos(i) - 1) * race.Lw - gateOff(i), laneR(i));
     p.a += Math.atan2(latV[i], 95);   // よこに うごく ときは からだも そっちを むく
     return p;
   };
@@ -1359,6 +1370,7 @@
         });
       }
     }
+    if (phase === 'gate') { const g0 = HORSES.map((_, i) => trackPoint(-race.Lw, laneR(i))); tx = g0.reduce((a, q) => a + q.x, 0) / N - 22; ty = g0.reduce((a, q) => a + q.y, 0) / N; tz = 2.5; }   // ゲートを アップで
     if (phase === 'bet') for (let i = 0; i < N; i++) { lat[i] = gateLat(i); latV[i] = 0; }
     const k = Math.min(1, dt * 3.2);
     cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; cam.z += (tz - cam.z) * Math.min(1, dt * 2.2);
@@ -1671,10 +1683,10 @@
       for (const z of photo ? [CY + R_OUT + 3] : [CY + R_IN - 3, CY + R_OUT + 3]) { g.ball(GOAL_WX, 16, z, 2.2, 16, 2.2, [0.85, 0.2, 0.18], 0.4); g.ball(GOAL_WX, 34, z, 4, 4, 4, [1, 0.85, 0.3], 0.8); }
       if (phase !== 'result') for (let q = 0; q <= 8; q++) { const sp = trackPoint(-race.Lw + 18, R_IN + 4 + q * (R_OUT - R_IN - 8) / 8); g.ball(sp.x, 0.3, sp.y, 2.6, 0.4, 2.6, [1, 1, 1], 0); }
       // スタートの ゲート（かけている あいだは とじていて、スタートで ひらき、すこしして かたづく）
-      if (phase === 'bet') gate = HORSES.map((_, i) => { const p = horsePt(i); return { x: p.x, y: p.y, a: p.a, w: halfW(i) + 3.2 }; });
-      const gs = phase === 'bet' ? 1 : phase === 'race' ? Math.max(0, 1 - Math.max(0, raceT - 1.8) / 1.0) : 0;
+      if (phase === 'bet' || (phase === 'gate' && !gate)) gate = HORSES.map((_, i) => { const p = trackPoint(-race.Lw, laneR(i)); return { x: p.x, y: p.y, a: p.a, w: halfW(i) + 3.2 }; });
+      const gs = phase === 'bet' || phase === 'gate' ? 1 : phase === 'race' ? Math.max(0, 1 - Math.max(0, raceT - 1.8) / 1.0) : 0;
       if (gate && gs > 0) {
-        const steel = [0.9, 0.92, 0.95], green = [0.16, 0.5, 0.33], shut = phase === 'bet' || raceT < 0.12;
+        const steel = [0.9, 0.92, 0.95], green = [0.16, 0.5, 0.33], shut = phase === 'bet' || phase === 'gate' || raceT < 0.12;
         const beads = (x0, z0, x1, z1, y, n, r, col, gl) => { for (let q = 0; q <= n; q++) g.ball(x0 + (x1 - x0) * q / n, y, z0 + (z1 - z0) * q / n, r, r, r, col, gl); };
         gate.forEach((q, i) => {
           const fx = Math.cos(q.a), fz = Math.sin(q.a), lx = -fz, lz = fx, Ht = 30 * gs, F = 26, B = -24;
@@ -1695,7 +1707,7 @@
       // うま
       const pts = [];
       for (let i = 0; i < N; i++) {
-        const p = horsePt(i), run = running && raceT < race.T[i] + 0.9, walk = !run && phase !== 'bet';
+        const p = horsePt(i), run = running && raceT < race.T[i] + 0.9, walk = phase === 'gate' ? gateOff(i) > 0.5 : !run && phase !== 'bet';
         // さいごの ちょくせん：かちそうな うまは しんけんな かお、おくれる うまは だんだん つかれた かおに
         const rk = race.order ? race.order.indexOf(i) : 0, weak = rk >= 4 || (rk >= 2 && race.style[i].exp < 0.9);
         const inStretch = phase !== 'bet' && pos(i) > race.spurtAt, late = pos(i) > race.spurtAt + (1 - race.spurtAt) * 0.4;
@@ -1816,6 +1828,17 @@
     drawOverlay(running);
     if (running) drawRoulette();
     if (S3 && phase === 'race' && photoT > 0) drawPhoto();
+    if (phase === 'gate') {   // グランプリの かんばん
+      const F = '"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif', k = Math.min(1, gateT / 0.5), out = Math.min(1, (GATE_SEC - gateT) / 0.5);
+      ctx.save(); ctx.globalAlpha = Math.min(k, out);
+      ctx.fillStyle = 'rgba(20,16,8,.72)'; ctx.fillRect(0, 0, W, 64);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `bold 30px ${F}`; ctx.lineJoin = 'round';
+      ctx.lineWidth = 6; ctx.strokeStyle = '#7a4a00'; ctx.strokeText('👑 グランプリ 👑', W / 2, 33); ctx.fillStyle = '#ffe27a'; ctx.fillText('👑 グランプリ 👑', W / 2, 33);
+      const inN = HORSES.filter((_, i) => gateOff(i) < 0.5).length;
+      ctx.font = `bold 20px ${F}`; ctx.fillStyle = 'rgba(20,16,8,.72)'; ctx.beginPath(); ctx.roundRect(W / 2 - 150, H - 62, 300, 40, 20); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.fillText(inN < N ? `ゲートイン… ${inN} / ${N} 頭` : '全頭そろいました！ まもなくスタート', W / 2, H - 41);
+      ctx.restore();
+    }
     if (phase === 'bet' && intro && intro.t >= 0) drawIntro();
   }
 
@@ -1875,6 +1898,9 @@
       if (raceT > Math.max(...race.T) + 1.2) {   // しゃしんはんていの ときは、ゴールラインの アップを みせてから けっかへ
         if (race.photo && S3 && photoT < PHOTO_SEC) photoT += dt * (ff ? 3 : 1); else settle();
       }
+    } else if (phase === 'gate') {
+      gateT += dt * (ff ? 3 : 1); $('timer').textContent = 'ゲートイン';
+      if (gateT >= GATE_SEC) { phase = 'bet'; gateDone = true; startRace(); }
     } else { cool += dt; $('timer').textContent = ''; }
     $('rlBtn').classList.toggle('on', phase === 'race' && RL.on);   // スマホでも おしやすい おおきな とめる ボタン
     update(dt);
