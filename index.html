@@ -508,10 +508,11 @@
     race.order = order;
     race.T = Array(N);
     let t = 19 * race.dist / LAP_M;
-    order.forEach((h, r) => { race.T[h] = t; t += 0.25 + rand() * 0.45; });
+    const nose = rand() < 0.12;   // 8かいに 1かい くらい、1ちゃくと 2ちゃくが ハナ差・アタマ差の せっせんに なる
+    order.forEach((h, r) => { race.T[h] = t; t += r === 0 && nose ? 0.008 + rand() * 0.037 : 0.25 + rand() * 0.45; });
     race.phaseOff = HORSES.map(() => rand() * 6);
     race.T0 = race.T.slice(); race.boost = Array(N).fill(0); race.boostCur = Array(N).fill(0); race.carrotAt = -99;   // にんじんで ちぢむ タイム
-    race.photo = race.T[order[1]] - race.T[order[0]] < 0.33;       // きわどい ゴールは しゃしんはんてい
+    race.photo = race.T[order[1]] - race.T[order[0]] < PHOTO_GAP;       // きわどい ゴールは しゃしんはんてい
     // でおくれ：にんきなのに まけた うまが いたら、スタートで おくれた ことに する
     const flop = order.slice(3).filter(h => race.pop[h] <= 2);
     race.late = flop.length && rand() < 0.7 ? flop[0] : rand() < 0.12 ? order[N - 1] : -1;
@@ -879,7 +880,7 @@
     ctx.arc(CX - HL, CY, r, -Math.PI / 2, Math.PI / 2, true); ctx.closePath();
   }
 
-  let photoT = 0, photoHit = 0; const PHOTO_SEC = 6;   // しゃしんはんていの えんしゅつの じかん
+  let photoT = 0, photoHit = 0; const PHOTO_SEC = 6, PHOTO_GAP = 0.05;   // PHOTO_GAP＝ハナ差・アタマ差（0.3ばしん みまん）の ときだけ しゃしんはんてい   // しゃしんはんていの えんしゅつの じかん
   window.__forcePhoto = v => { window.__fp = v !== false; }; window.__ph = () => photoT;
   let cool = 0;   // けっかが でた あとも すすむ じかん（うまが あるきつづける ため）
   function pos(i) {
@@ -1300,7 +1301,7 @@
         if (liveKey !== lead + '-' + second) { liveKey = lead + '-' + second; renderMyBets(); }   // じゅんいが かわったら ピンクも かえる
         if (!comm.goal && raceT >= Math.min(...race.T)) {
           comm.goal = true; Snd.goal();
-          const srt = race.T.slice().sort((x, y) => x - y); race.photo = srt[1] - srt[0] < 0.33 || !!window.__fp;   // にんじんで タイムが かわるので ここで きめる
+          const srt = race.T.slice().sort((x, y) => x - y); race.photo = srt[1] - srt[0] < PHOTO_GAP || !!window.__fp;   // にんじんで タイムが かわるので ここで きめる
           const wn = race.order[0];
           if (race.photo) { banner = { text: '写真判定！', color: 'rgba(43,42,38,.9)', t: 0, life: 2.2 }; say('並んでゴール！ 写真判定！', '並んでゴール！ 写真判定です！'); }
           else say(`ゴール！ 勝ったのは ${nmK(wn)}！`, `ゴール！ 勝ったのは、${nmS(wn)}！`);
@@ -1803,7 +1804,7 @@
     ctx.textAlign = 'center';
     if (!crossed) { photoHit = photoT; ctx.fillStyle = '#fff'; ctx.font = `bold 22px ${FONT}`; ctx.fillText(`${a + 1}番 ${HORSES[a].name} か、${b + 1}番 ${HORSES[b].name} か…`, W / 2, H - 35); }
     else {
-      const len = (race.T[b] - race.T[a]) * 6, mg = len < 0.12 ? 'ハナ差' : len < 0.3 ? 'アタマ差' : len < 0.6 ? 'クビ差' : len < 0.9 ? '半馬身差' : 'わずかの差';
+      const len = (race.T[b] - race.T[a]) * 6, mg = len < 0.12 ? 'ハナ差' : len < 0.3 ? 'アタマ差' : len < 0.6 ? 'クビ差' : 'わずかの差';
       const z = Math.min(1, (photoT - photoHit) / 0.35);
       ctx.globalAlpha = z; ctx.fillStyle = '#ffe27a'; ctx.font = `bold ${Math.round(22 + 8 * z)}px ${FONT}`;
       ctx.fillText(`1着は ${a + 1}番 ${HORSES[a].name}！（${mg}）`, W / 2, H - 35);
