@@ -152,7 +152,7 @@
       <ul id="records"></ul>
       <h2 style="margin-top:12px">さいきんの けっか</h2>
       <ul id="hist"></ul>
-      <div class="note">ほしが 5こ たまると「たからばこチャンス」！<br>3レース つづけて なにかを あてると ジャックポット！<br>5レースに 1かいは グランプリ（はいとう 1.2ばい）。<br>メダルは あそびようで、おかねには なりません。</div>
+      <div class="note">ほしが 5こ たまると「たからばこチャンス」！<br>2れんたん・うまれん・ワイドの どれかを 3レース つづけて あてると ジャックポット！（たんしょう・ふくしょうは かぞえないよ）<br>5レースに 1かいは グランプリ（はいとう 1.2ばい）。<br>メダルは あそびようで、おかねには なりません。</div>
     </div>
   </div>
 </div>
@@ -538,10 +538,12 @@
     let pairWin = Math.floor(quin[pk(a, b)[0]][pk(a, b)[1]] * race.oddsQ[pk(a, b)[0]][pk(a, b)[1]]);
     [[a, b], [a, c3], [b, c3]].forEach(([m, n]) => { const [lo, hi] = pk(m, n); pairWin += Math.floor(wide[lo][hi] * race.oddsW[lo][hi]); });
     win += pairWin;
-    // ジャックポット：かけた ぶんの 1わりが たまる。3レース つづけて なにかを あてると ぜんぶ もらえる
+    // ジャックポット：かけた ぶんの 1わりが たまる。2れんたん・うまれん・ワイドの どれかを 3レース つづけて あてると ぜんぶ もらえる（たんしょう・ふくしょうは かぞえない）
     pot += 3 + Math.floor(bet * 0.1);
     let jp = 0;
-    if (bet) hitStreak = win > 0 ? hitStreak + 1 : 0;       // かけなかった レースは かぞえない（つづきも きれない）
+    let comboBet = 0; for (let m = 0; m < N; m++) for (let n = 0; n < N; n++) comboBet += (exacta[m][n] || 0) + (quin[m][n] || 0) + (wide[m][n] || 0);
+    const comboHit = exacta[a][b] > 0 || pairWin > 0;
+    if (comboBet) hitStreak = comboHit ? hitStreak + 1 : 0;   // 2れんたん・うまれん・ワイドを かわなかった レースは かぞえない（つづきも きれない）
     if (hitStreak >= JP_STREAK) { jp = pot; pot = 200; hitStreak = 0; }
     win += jp; race.jp = jp;
     medals += win; race.win = win;
@@ -555,7 +557,7 @@
     let text = `1ちゃく ${a + 1}ばん ${HORSES[a].name}、2ちゃく ${b + 1}ばん ${HORSES[b].name}！ `;
     if (!bet) text += 'こんどは かけて みてね。';
     else if (jp) text += `🏆 ジャックポット！ あわせて ${win}まい ゲット！`;
-    else if (win) text += `🪙 あたり！ ${win}まい ゲット！（${hitStreak}レース れんぞく。あと ${JP_STREAK - hitStreak}かいで ジャックポット！）`;
+    else if (win) text += `🪙 あたり！ ${win}まい ゲット！` + (comboHit ? `（${hitStreak}レース れんぞく。あと ${JP_STREAK - hitStreak}かいで ジャックポット！）` : '');
     else text += 'ざんねん、はずれ。つぎは あたるかも！';
     // タイムと ちゃくさ、コースレコード
     const tsec = race.T[a] * 3.8, len = (race.T[b] - race.T[a]) * 6;   // ちゃくさ（ばしん）
@@ -1517,7 +1519,25 @@
         else { const c = g.rgb(PAL.candy[k % 4]); g.ball(tr.x, r * 0.6, tr.y, r * 0.1, r * 0.7, r * 0.1, [1, 1, 1], 0.2); g.ball(tr.x, r * 1.6, tr.y, r, r, r * 0.45, c, 0.8); g.ball(tr.x, r * 1.6, tr.y, r * 0.5, r * 0.5, r * 0.5, [1, 1, 1], 0.8); }
       });
       // かんきゃく
-      crowd.forEach((p, k) => { if (k % 2) return; const up = running ? Math.abs(Math.sin(t * 5 + p.ph)) * 3 : 0; g.ball(p.x, 4 + (p.y - 506) * 0.35 + up, p.y, 3.4, 4.2, 3.4, g.rgb(p.c), 0.1); });
+      const hot = running && HORSES.some((_, q) => pos(q) > race.spurtAt);   // さいごの ちょくせんは もりあがる
+      const SKIN = [[0.98, 0.84, 0.72], [0.93, 0.76, 0.62], [0.8, 0.6, 0.45], [0.58, 0.41, 0.3]];
+      const HAIR = [[0.12, 0.1, 0.09], [0.3, 0.19, 0.1], [0.55, 0.38, 0.18], [0.85, 0.72, 0.4], [0.62, 0.62, 0.64]];
+      crowd.forEach((p, k) => {
+        if (k % 2) return;
+        const h = (k * 2654435761 >>> 0), sz = 0.9 + (h % 5) * 0.06, tall = 0.9 + ((h >>> 3) % 5) * 0.06;
+        const cheer = hot ? ((h >>> 6) % 4 !== 0) : running && ((h >>> 6) % 5 === 0);            // うでを あげている ひと
+        const up = running ? Math.abs(Math.sin(t * (hot ? 7 : 4) + p.ph)) * (cheer ? 2.6 : 0.8) : Math.sin(t * 1.2 + p.ph) * 0.3;
+        const sway = Math.sin(t * 2 + p.ph) * 0.5, x = p.x + sway, z = p.y, by = 1 + (p.y - 506) * 0.35 + up;
+        const shirt = g.rgb(p.c), skin = SKIN[(h >>> 9) % 4], hair = HAIR[(h >>> 12) % 5];
+        g.ball(x, by + 4.6 * tall, z, 3.1 * sz, 4.8 * tall, 2.3 * sz, shirt, 0.15);                  // からだ
+        g.ball(x, by + 11.2 * tall, z, 2.5 * sz, 2.7 * sz, 2.5 * sz, skin, 0.25);                    // あたま
+        if ((h >>> 15) % 5 === 0) g.ball(x, by + 13.4 * tall, z - 0.6, 3.1 * sz, 1.1, 3.4 * sz, shirt, 0.2);   // ぼうし
+        else g.ball(x, by + 12 * tall, z + 0.7, 2.65 * sz, 2.5 * sz, 2.6 * sz, hair, 0.35);          // かみ（うしろあたま）
+        for (const sd of [1, -1]) {
+          if (cheer) { const w = Math.sin(t * 9 + p.ph + sd) * 0.8; g.ball(x + sd * (3.2 * sz + w), by + 11.5 * tall, z, 0.95, 3.2, 0.95, shirt, 0.15); g.ball(x + sd * (3.4 * sz + w * 1.3), by + 15 * tall, z, 1.05, 1.05, 1.05, skin, 0.25); }
+          else g.ball(x + sd * 3.3 * sz, by + 5.2 * tall, z, 0.95, 3, 0.95, shirt, 0.15);
+        }
+      });
       // ゴールの はしら と スタートの せん
       for (const z of [CY + R_IN - 3, CY + R_OUT + 3]) { g.ball(GOAL_WX, 16, z, 2.2, 16, 2.2, [0.85, 0.2, 0.18], 0.4); g.ball(GOAL_WX, 34, z, 4, 4, 4, [1, 0.85, 0.3], 0.8); }
       if (phase !== 'result') for (let q = 0; q <= 8; q++) { const sp = trackPoint(-race.Lw + 18, R_IN + 4 + q * (R_OUT - R_IN - 8) / 8); g.ball(sp.x, 0.3, sp.y, 2.6, 0.4, 2.6, [1, 1, 1], 0); }
