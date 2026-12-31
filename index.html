@@ -134,8 +134,6 @@
     <button class="tgl" id="giftBtn" style="opacity:1;color:#2b2a26;border-color:#e0527c;background:#fff">🎁 メダルをあげる・もらう</button>
     <button class="tgl on" id="sndBtn">🔊 音</button>
     <button class="tgl on" id="voiceBtn">🎤 実況</button>
-    <button class="tgl" id="calmBtn">🌸 落ち着いた色</button>
-    <button class="tgl" id="slowBtn">☕ ゆったり</button>
   </header>
   <div id="itemsInfo"></div>
 
@@ -2110,12 +2108,8 @@
   document.querySelectorAll('.chip').forEach(b => b.onclick = () => { chip = Number(b.dataset.chip); renderAll(); });
   $('go').onclick = startRace;
   $('rlBtn').onclick = () => stopRoulette();
-  // みための きりかえ と ゆったり（じかんせいげん なし）
-  let look = {}; try { look = JSON.parse(localStorage.getItem('pakapaka_look') || '{}'); } catch (e) {}
-  const applyLook = () => { document.body.classList.toggle('calm', !!look.calm); $('calmBtn').classList.toggle('on', !!look.calm); noLimit = !!look.slow; $('slowBtn').classList.toggle('on', noLimit); try { localStorage.setItem('pakapaka_look', JSON.stringify(look)); } catch (e) {} };
-  $('calmBtn').onclick = () => { look.calm = !look.calm; applyLook(); };
-  $('slowBtn').onclick = () => { look.slow = !look.slow; applyLook(); setMsg(look.slow ? '☕ ゆったり：時間制限をなくしたよ。準備ができたら「スタート！」を押してね。' : '時間制限をもどしたよ（1分）。'); };
-  applyLook();
+  // 「落ち着いた色」「ゆったり」の きりかえは なくした。まえに オンに した ひとも もとの みためと 1ぷんの じかんせいげんに もどす
+  try { localStorage.removeItem('pakapaka_look'); } catch (e) {}
   // かんたん かけ：まえと おなじ／おまかせ
   const addBet = (get, set, want) => { const add = Math.min(want, MAX_BET - get(), medals); if (add > 0) { medals -= add; set(get() + add); } };
   $('sameBtn').onclick = () => {
