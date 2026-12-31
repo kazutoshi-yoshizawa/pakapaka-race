@@ -164,7 +164,7 @@
       <ul id="records"></ul>
       <h2 style="margin-top:12px">最近の結果</h2>
       <ul id="hist"></ul>
-      <div class="note">星が5個たまると「宝箱チャンス」！ 箱からは、次のレースで使えるアイテム（🥕🎫👑🛡️🍀）が出るよ。<br>2連単・馬連・ワイドのどれかを3レース続けて当てるとジャックポット！（単勝・複勝は数えないよ）<br>5レースに1回はグランプリ（配当1.2倍）。<br>メダルは遊び用で、お金にはなりません。</div>
+      <div class="note">星が5個たまると「宝箱チャンス」！ 箱からは、次のレースで使えるアイテム（🥕🎫👑🛡️🍀）が出るよ。最後の直線では「📣 応援」が出るので、画面をタップして、いちばん多く賭けた馬を応援しよう（ほんの少しだけ速くなるよ）。<br>2連単・馬連・ワイドのどれかを3レース続けて当てるとジャックポット！（単勝・複勝は数えないよ）<br>5レースに1回はグランプリ（配当1.2倍）。<br>メダルは遊び用で、お金にはなりません。</div>
     </div>
   </div>
 </div>
@@ -545,7 +545,7 @@
     const nose = rand() < 0.12;   // 8かいに 1かい くらい、1ちゃくと 2ちゃくが ハナ差・アタマ差の せっせんに なる
     order.forEach((h, r) => { race.T[h] = t; t += r === 0 && nose ? 0.008 + rand() * 0.037 : 0.25 + rand() * 0.45; });
     race.phaseOff = HORSES.map(() => rand() * 6);
-    race.T0 = race.T.slice(); race.boost = Array(N).fill(0); race.boostCur = Array(N).fill(0); race.carrotAt = -99;   // にんじんで ちぢむ タイム
+    race.T0 = race.T.slice(); race.boost = Array(N).fill(0); race.boostCur = Array(N).fill(0); race.carrotAt = -99; CH.h = cheerTarget(); CH.n = 0; CH.last = -9; CH.pop = 0;   // にんじんで ちぢむ タイム
     race.photo = race.T[order[1]] - race.T[order[0]] < PHOTO_GAP;       // きわどい ゴールは しゃしんはんてい
     // でおくれ：にんきなのに まけた うまが いたら、スタートで おくれた ことに する
     const flop = order.slice(3).filter(h => race.pop[h] <= 2);
@@ -825,6 +825,38 @@
   // ---- にんじんルーレット：レースちゅうに みぎしたへ でる。みどりで とめると にんじん ----
   const RL = { x: W - 74, y: H - 140, r: 44, green: [0, 3, 5], spins: 0, on: false, ang: 0, t: 0, used: 0, res: null, resT: 0 };
   const RL_PER = 30, RL_MAX = 5;   // 30枚ごとに 1かい。1レースに さいだい 5かい
+  // おうえん：さいごの ちょくせんで タップすると、いちばん おおく かけた うまが ほんの すこしだけ がんばる
+  const CH = { h: -1, n: 0, last: -9, pop: 0 }, CH_MAX = 20, CH_SEC = 0.002;   // ぜんぶで 0.04びょう＝さいだいでも アタマさ
+  function cheerTarget() {
+    let best = -1, bv = 0;
+    for (let i = 0; i < N; i++) { const v = single[i] + placeB[i]; if (v > bv) { bv = v; best = i; } }
+    if (best >= 0) return best;
+    for (let a = 0; a < N; a++) for (let b = 0; b < N; b++) { const v = Math.max(exacta[a][b], quin[a][b], wide[a][b]); if (v > bv) { bv = v; best = a; } }   // くみあわせは 1とうめ
+    return best;
+  }
+  function cheerOn() { return phase === 'race' && CH.h >= 0 && race.T && raceT < race.T[CH.h] && Math.max(...HORSES.map((_, i) => pos(i))) > race.spurtAt; }
+  function cheerTap() {
+    if (!cheerOn()) return false;
+    CH.pop = 1;
+    if (clock - CH.last >= 0.18 && CH.n < CH_MAX) { CH.n++; CH.last = clock; race.boost[CH.h] += CH_SEC; try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} }   // 1びょうに 5かいまで かぞえる
+    return true;
+  }
+  function drawCheer(rk) {
+    const FONT = '"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif', h = CH.h, full = CH.n >= CH_MAX, k = 1 + 0.07 * CH.pop;
+    CH.pop = Math.max(0, CH.pop - 0.12);
+    ctx.save(); ctx.translate(137, 77); ctx.scale(k, k); ctx.translate(-137, -77);
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.roundRect(12, 17, 250, 130, 22); ctx.fill();
+    ctx.fillStyle = full ? '#e0a800' : '#e0527c'; ctx.beginPath(); ctx.roundRect(12, 12, 250, 130, 22); ctx.fill();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
+    ctx.font = `bold 30px ${FONT}`; ctx.fillText(full ? '📣 パワー全開！' : '📣 タップで応援！', 137, 40);
+    ctx.fillStyle = HORSES[h].color; ctx.beginPath(); ctx.arc(40, 78, 13, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 15px sans-serif'; ctx.fillText(String(h + 1), 40, 79);
+    ctx.textAlign = 'left'; ctx.font = `bold 17px ${FONT}`; ctx.fillText(`${HORSES[h].name}　いま${rk.indexOf(h) + 1}番手`, 60, 79);
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.roundRect(28, 104, 218, 20, 10); ctx.fill();
+    if (CH.n) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(28, 104, Math.max(20, 218 * CH.n / CH_MAX), 20, 10); ctx.fill(); }
+    ctx.restore();
+  }
+  window.__cheer = () => ({ h: CH.h, n: CH.n, on: !!cheerOn(), boost: CH.h >= 0 && race.boost ? +race.boost[CH.h].toFixed(3) : 0 });
   const CARROT_SEC = 0.3;   // にんじん 1ぽんで ちぢむ ゴールタイム（びょう）＝すこし はやくなる
   function stopRoulette() {
     if (!RL.on) return;
@@ -877,8 +909,9 @@
   cv.addEventListener('pointerdown', e => {
     const rc = cv.getBoundingClientRect(), px = (e.clientX - rc.left) * W / rc.width, py = (e.clientY - rc.top) * H / rc.height;
     if (RL.on && Math.hypot(px - RL.x, py - RL.y) < RL.r + 30) stopRoulette();
+    else cheerTap();   // おうえんは がめんの どこを タップしても よい
   });
-  document.addEventListener('keydown', e => { if (RL.on && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); stopRoulette(); } });
+  document.addEventListener('keydown', e => { if (e.code !== 'Space' && e.code !== 'Enter') return; if (RL.on) { e.preventDefault(); stopRoulette(); } else if (cheerOn()) { e.preventDefault(); if (!e.repeat) cheerTap(); } });
   window.__rl = { get: () => ({ on: RL.on, res: RL.res, used: RL.used, spins: RL.spins, T: race.T ? race.T.slice() : null, T0: race.T0 ? race.T0.slice() : null, order: race.order }), aim: green => { RL.ang = (green ? 0.5 : 1.5) * Math.PI / 4; }, stop: stopRoulette };
 
   // ---- え を かく（うえから みた だえんコース）----
@@ -1167,7 +1200,8 @@
       vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.38)');
       ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
       const rk = ranking();
-      // じゅんい
+      // じゅんい（さいごの ちょくせんで おうえんできる ときは、かわりに おうえんボタン）
+      if (cheerOn()) drawCheer(rk); else {
       pill(12, 12, 62, 34 * N + 10, 'rgba(255,253,247,.88)');
       rk.forEach((h, r) => {
         const y = 34 + r * 34;
@@ -1175,6 +1209,7 @@
         ctx.fillStyle = HORSES[h].color; ctx.beginPath(); ctx.arc(52, y, 12, 0, 7); ctx.fill();
         ctx.fillStyle = '#fff'; ctx.font = 'bold 14px sans-serif'; ctx.fillText(String(h + 1), 52, y + 1);
       });
+      }
       // のこり
       const left = Math.max(0, Math.round((1 - pos(rk[0])) * race.dist / 10) * 10);
       pill(290, 12, 170, 36, 'rgba(43,42,38,.82)');
@@ -1857,6 +1892,7 @@
         ctx.font = `${Math.round(r * 1.6)}px sans-serif`;
         if (race.late === i && phase === 'race' && raceT < 3) ctx.fillText('💦', q.x, q.y - r * 2.2);
         if (race.cheer === i && phase === 'race' && clock - race.carrotAt < 4) ctx.fillText('🥕', q.x, q.y - r * 2.2);
+        if (CH.h === i && CH.pop > 0.02 && phase === 'race') ctx.fillText('📣', q.x + r * 1.6, q.y - r * 2.2);
       });
     } else {
       ctx.translate(W / 2, H / 2); ctx.scale(cam.z, cam.z); ctx.translate(-cam.x, -cam.y);
