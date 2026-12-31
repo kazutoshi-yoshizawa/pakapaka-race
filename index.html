@@ -296,10 +296,11 @@
   };
   // うまの なかまたち（まいレース ここから 6とう えらぶ）
   // [なまえ, けいろ, はなすじ, とくいな ばば（t=しば d=ダート b=どちらも）, とくいな きょり]
+  // なまえは むかしの めいばの なまえを もじった もの（このゲームの ために つくった だじゃれ）
   const POOL = [
-    ['モカ', 'kage', 1, 't', 1600], ['ソラ', 'ashi', 0, 'b', 2100], ['ハヤテ', 'kuro', 1, 't', 1000], ['コムギ', 'tsuki', 0, 'd', 1600], ['ルリ', 'kuri', 1, 't', 2100], ['ポンズ', 'shiro', 0, 'd', 1000],
-    ['キナコ', 'kawara', 0, 'b', 1000], ['アズキ', 'tochi', 1, 'd', 2100], ['ミント', 'ashi', 1, 't', 1600], ['カカオ', 'kuro', 0, 'd', 1600], ['ユズ', 'tsuki', 1, 't', 1000], ['シラタマ', 'shiro', 0, 'b', 1600],
-    ['ゴマ', 'tochi', 0, 'd', 1000], ['マロン', 'kuri', 0, 't', 2100], ['スバル', 'kage', 0, 'b', 2100], ['ヒナタ', 'kawara', 1, 't', 1000], ['クルミ', 'kage', 1, 'd', 2100], ['ツバサ', 'kuri', 1, 'b', 1600],
+    ['ディープパカット', 'kage', 1, 't', 1600], ['オグリキャベツ', 'ashi', 0, 'b', 2100], ['キタサンブランコ', 'kuro', 1, 't', 1000], ['ハイセイコーン', 'tsuki', 0, 'd', 1600], ['オルフェブルブル', 'kuri', 1, 't', 2100], ['ハルウラララ', 'shiro', 0, 'd', 1000],
+    ['ナリタプリン', 'kawara', 0, 'b', 1000], ['ウオッカレー', 'tochi', 1, 'd', 2100], ['ゴールドチップス', 'ashi', 1, 't', 1600], ['イクラノックス', 'kuro', 0, 'd', 1600], ['メジロマカロン', 'tsuki', 1, 't', 1000], ['スペシャルオヤツ', 'shiro', 0, 'b', 1600],
+    ['エルコンドルパン', 'tochi', 0, 'd', 1000], ['ダイワスカーフ', 'kuri', 0, 't', 2100], ['アーモンドチョコ', 'kage', 0, 'b', 2100], ['オペラオーレ', 'kawara', 1, 't', 1000], ['トウカイテイオン', 'kage', 1, 'd', 2100], ['サイレンスズメ', 'kuri', 1, 'b', 1600],
   ].map(([name, coat, blaze, surf, best]) => ({ name, surf, best, coat: { ...COAT[coat], blaze: !!blaze } }));
   const aptS = (h, surface) => h.surf === 'b' ? 1 : h.surf === (surface === 'turf' ? 't' : 'd') ? 1.2 : 0.8;   // ばばの とくい・にがて
   const aptD = (h, dist) => h.best === dist ? 1.2 : Math.abs(h.best - dist) > 700 ? 0.8 : 1;                   // きょりの とくい・にがて
@@ -393,6 +394,13 @@
   const RANKS = [[0, '見習い'], [3, 'かけだし予想屋'], [8, 'なかなかの予想屋'], [15, '目きき'], [30, '予想の達人'], [60, '伝説の予想屋']];
   try { const e = JSON.parse(localStorage.getItem('pakapaka_more') || '{}'); streak = e.streak || {}; records = e.records || {}; xp = e.xp || 0; hitStreak = e.hitStreak || 0; inv = e.inv || {}; usedGifts = e.usedGifts || []; madeGifts = e.madeGifts || []; bond = e.bond || {}; seen = e.seen || {}; missions = (e.missions || []).filter(id => MISSIONS.some(m => m.id === id)); } catch (e) {}
   const saveMore = () => { try { localStorage.setItem('pakapaka_more', JSON.stringify({ streak, records, xp, missions, bond, seen, hitStreak, inv, usedGifts: usedGifts.slice(-300), madeGifts: madeGifts.slice(-300) })); } catch (e) {} };
+  { // まえの なまえで のこっている きろく（せいせき・なかよし・であった うま・れんしょう・レコード）を あたらしい なまえへ うつす
+    const REN = {'モカ': 'ディープパカット', 'ソラ': 'オグリキャベツ', 'ハヤテ': 'キタサンブランコ', 'コムギ': 'ハイセイコーン', 'ルリ': 'オルフェブルブル', 'ポンズ': 'ハルウラララ', 'キナコ': 'ナリタプリン', 'アズキ': 'ウオッカレー', 'ミント': 'ゴールドチップス', 'カカオ': 'イクラノックス', 'ユズ': 'メジロマカロン', 'シラタマ': 'スペシャルオヤツ', 'ゴマ': 'エルコンドルパン', 'マロン': 'ダイワスカーフ', 'スバル': 'アーモンドチョコ', 'ヒナタ': 'オペラオーレ', 'クルミ': 'トウカイテイオン', 'ツバサ': 'サイレンスズメ'};
+    let moved = false;
+    [stats, bond, seen, streak].forEach(o => Object.keys(REN).forEach(a => { if (o[a] != null) { if (o[REN[a]] == null) o[REN[a]] = o[a]; delete o[a]; moved = true; } }));
+    Object.values(records).forEach(r => { if (r && REN[r.name]) { r.name = REN[r.name]; moved = true; } });
+    if (moved) { save(); saveMore(); }
+  }
   function fillMissions() { while (missions.length < 3) { const rest = MISSIONS.filter(m => !missions.includes(m.id)); missions.push(rest[Math.floor(Math.random() * rest.length)].id); } }
   fillMissions();
   const fmtTime = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
@@ -1491,7 +1499,7 @@
         drawHorse(i, 0, 0, -Math.PI / 2 + sway, false, clock * (lv === 0 ? 2.5 : lv === 3 ? 0.4 : 1));
         ctx.restore();
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#2b2a26'; ctx.font = `bold 14px ${FONT}`; ctx.fillText(HORSES[i].name, x, 324);
+        ctx.fillStyle = '#2b2a26'; ctx.font = `bold 14px ${FONT}`; ctx.fillText(HORSES[i].name, x, 324, 84);
         ctx.fillStyle = cd.color; ctx.font = `bold 12px ${FONT}`; ctx.fillText(cd.icon + cd.label, x, 342);
         ctx.fillStyle = '#6b675c'; ctx.font = `bold 11px ${FONT}`; ctx.fillText(`馬場${aptMark(aptS(HORSES[i], race.surface))} 距離${aptMark(aptD(HORSES[i], race.dist))}`, x, 360);
       }
@@ -1508,7 +1516,7 @@
         ctx.fillText(`${r + 1}着`, W / 2 - 130, y);
         ctx.fillStyle = HORSES[h].color; ctx.beginPath(); ctx.arc(W / 2 - 22, y, 15, 0, 7); ctx.fill();
         ctx.fillStyle = '#fff'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(String(h + 1), W / 2 - 22, y + 1);
-        ctx.fillStyle = '#2b2a26'; ctx.font = `bold 20px ${FONT}`; ctx.textAlign = 'left'; ctx.fillText(HORSES[h].name, W / 2 + 4, y);
+        ctx.fillStyle = '#2b2a26'; ctx.font = `bold 20px ${FONT}`; ctx.textAlign = 'left'; ctx.fillText(HORSES[h].name, W / 2 + 4, y, 150);
       });
     }
   }
@@ -2004,7 +2012,7 @@
     ctx.fillStyle = h.color; ctx.beginPath(); ctx.arc(x + 26, 92, 26, 0, 7); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.font = `bold 30px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(i + 1, x + 26, 94); ctx.textAlign = 'left';
     ctx.fillStyle = '#ffe9a8'; ctx.font = `bold 16px ${FONT}`; ctx.fillText(`「${cr.nick}」`, x + 62, 72);
-    ctx.fillStyle = '#fff'; ctx.font = `bold 44px ${FONT}`; ctx.fillText(h.name, x + 66, 108);
+    ctx.fillStyle = '#fff'; ctx.font = `bold 44px ${FONT}`; ctx.fillText(h.name, x + 66, 108, W - (x + 66) - 24);
     pill(x, 150, 214, 42, cd.color); ctx.fillStyle = '#fff'; ctx.font = `bold 23px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(`${cd.icon} ${cd.label}`, x + 107, 172); ctx.textAlign = 'left';
     const yaruki = [5, 4, 3, 2][lv] - (lv > 0 && (h.name.length + raceNo) % 2 ? 1 : 0);   // やるきは ちょうしに だいたい あう
     ctx.fillStyle = '#cfd6ea'; ctx.font = `bold 17px ${FONT}`; ctx.fillText('やる気', x, 222);
