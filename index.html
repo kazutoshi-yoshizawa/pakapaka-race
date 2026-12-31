@@ -826,7 +826,7 @@
   const RL = { x: W - 74, y: H - 140, r: 44, green: [0, 3, 5], spins: 0, on: false, ang: 0, t: 0, used: 0, res: null, resT: 0 };
   const RL_PER = 30, RL_MAX = 5;   // 30枚ごとに 1かい。1レースに さいだい 5かい
   // おうえん：さいごの ちょくせんで タップすると、いちばん おおく かけた うまが ほんの すこしだけ がんばる
-  const CH = { h: -1, n: 0, last: -9, pop: 0 }, CH_MAX = 20, CH_SEC = 0.002;   // ぜんぶで 0.04びょう＝さいだいでも アタマさ
+  const CH = { h: -1, n: 0, last: -9, pop: 0 }, CH_MAX = 20, CH_SEC = 0.004;   // ぜんぶで 0.08びょう＝さいだいでも はんばしん（0.5ばしん＝0.083びょう）
   function cheerTarget() {
     let best = -1, bv = 0;
     for (let i = 0; i < N; i++) { const v = single[i] + placeB[i]; if (v > bv) { bv = v; best = i; } }
