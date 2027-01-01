@@ -351,13 +351,16 @@
   ];
   // ぶたい（はいけい）。レースごとに かわる
   const THEMES = [
-    { key:'turf',  label:'競馬場',  icon:'🏟️', chance:0.28, bg:'#3d8a44', apron:'#efe9da', turf:'#78c861', dirt:'#c9a26a', infield:'#4c9d49', rail:'#ffffff', stand:['#8c8577', '#d9d3c5'] },
-    { key:'space', label:'宇宙',      icon:'🚀', chance:0.12, bg:'#0b1030', apron:'#39407f', turf:'#5d63cf', dirt:'#9b968d', infield:'#161b4a', rail:'#9fe8ff', stand:['#2a2f66', '#474d94'] },
-    { key:'sea',   label:'海の底',   icon:'🐠', chance:0.12, bg:'#0d5c8a', apron:'#bfe9f5', turf:'#3fae8e', dirt:'#e2cf9a', infield:'#127aa8', rail:'#e8fbff', stand:['#0a4a70', '#2f8fb8'] },
-    { key:'candy', label:'お菓子の国', icon:'🍭', chance:0.12, bg:'#ffd9ec', apron:'#ffffff', turf:'#9be3c0', dirt:'#a9714b', infield:'#fff1c9', rail:'#ff7fb0', stand:['#e08ab4', '#fff5fa'] },
-    { key:'ice',   label:'雪の国',   icon:'⛄', chance:0.12, bg:'#dce8f4', apron:'#ffffff', turf:'#9fd0e8', dirt:'#b9a78f', infield:'#eef5fb', rail:'#4f9fdc', stand:['#7f9fc0', '#e6f0fa'] },
-    { key:'lava',  label:'火山',     icon:'🌋', chance:0.12, bg:'#2a1512', apron:'#5a4a44', turf:'#8a7468', dirt:'#a08060', infield:'#3a2420', rail:'#ffb347', stand:['#3a2a28', '#6a5048'] },
-    { key:'dino',  label:'恐竜の森', icon:'🦕', chance:0.12, bg:'#2f6b3a', apron:'#d8c9a0', turf:'#8fcf6a', dirt:'#b98a5a', infield:'#3f8a45', rail:'#f5e6c0', stand:['#6b5a3a', '#cbb98f'] },
+    { key:'turf',  label:'競馬場',  icon:'🏟️', chance:0.19, bg:'#3d8a44', apron:'#efe9da', turf:'#78c861', dirt:'#c9a26a', infield:'#4c9d49', rail:'#ffffff', stand:['#8c8577', '#d9d3c5'] },
+    { key:'space', label:'宇宙',      icon:'🚀', chance:0.09, bg:'#0b1030', apron:'#39407f', turf:'#5d63cf', dirt:'#9b968d', infield:'#161b4a', rail:'#9fe8ff', stand:['#2a2f66', '#474d94'] },
+    { key:'sea',   label:'海の底',   icon:'🐠', chance:0.09, bg:'#0d5c8a', apron:'#bfe9f5', turf:'#3fae8e', dirt:'#e2cf9a', infield:'#127aa8', rail:'#e8fbff', stand:['#0a4a70', '#2f8fb8'] },
+    { key:'candy', label:'お菓子の国', icon:'🍭', chance:0.09, bg:'#ffd9ec', apron:'#ffffff', turf:'#9be3c0', dirt:'#a9714b', infield:'#fff1c9', rail:'#ff7fb0', stand:['#e08ab4', '#fff5fa'] },
+    { key:'ice',   label:'雪の国',   icon:'⛄', chance:0.09, bg:'#dce8f4', apron:'#ffffff', turf:'#9fd0e8', dirt:'#b9a78f', infield:'#eef5fb', rail:'#4f9fdc', stand:['#7f9fc0', '#e6f0fa'] },
+    { key:'lava',  label:'火山',     icon:'🌋', chance:0.09, bg:'#2a1512', apron:'#5a4a44', turf:'#8a7468', dirt:'#a08060', infield:'#3a2420', rail:'#ffb347', stand:['#3a2a28', '#6a5048'] },
+    { key:'dino',  label:'恐竜の森', icon:'🦕', chance:0.09, bg:'#2f6b3a', apron:'#d8c9a0', turf:'#8fcf6a', dirt:'#b98a5a', infield:'#3f8a45', rail:'#f5e6c0', stand:['#6b5a3a', '#cbb98f'] },
+    { key:'desert', label:'砂漠',     icon:'🏜️', chance:0.09, bg:'#e3c58a', apron:'#f5e6c0', turf:'#cfa35e', dirt:'#b98a52', infield:'#ecd59c', rail:'#ffffff', stand:['#a07a4a', '#ead9b0'] },
+    { key:'sakura', label:'さくらの里', icon:'🌸', chance:0.09, bg:'#6fae6a', apron:'#f6e9ee', turf:'#86cf6e', dirt:'#c9a26a', infield:'#9ad48a', rail:'#e8506a', stand:['#8a5a5a', '#f3dfe4'] },
+    { key:'city',   label:'夜の街',   icon:'🌃', chance:0.09, bg:'#141a2e', apron:'#3a4260', turf:'#3f8f6a', dirt:'#8a7a68', infield:'#1e2744', rail:'#ffe27a', stand:['#232a48', '#454e78'] },
   ];
   const FRIENDS = [{ name:'ぽんた', medals:100 }, { name:'みーこ', medals:100 }, { name:'たろう', medals:100 }];
 
@@ -388,7 +391,7 @@
   // ---- やりこみ：れんしょう・コースレコード・よそうランク・ミッション ----
   let streak = {}, records = {}, xp = 0, missions = [], lastBet = null, bond = {}, seen = {}, noLimit = false;
   const hearts = [];   // なでた ときに うかぶ ハート
-  const ROUGH = ['rain', 'snow', 'meteor', 'bubble', 'sweets', 'blizzard', 'ember', 'leaves'];
+  const ROUGH = ['rain', 'snow', 'meteor', 'bubble', 'sweets', 'blizzard', 'ember', 'leaves', 'sand', 'petals'];
   const MISSIONS = [
     { id: 'tan',   text: '単勝を当てる',            reward: 10, test: c => single[c.a] > 0 },
     { id: 'fuku',  text: '複勝を当てる',            reward: 5,  test: c => placeB[c.a] > 0 || placeB[c.b] > 0 },
@@ -459,7 +462,7 @@
     let weather = WEATHERS.find(x => x.key === fw) || WEATHERS[wk];
     const surface = fs === 'turf' || fs === 'dirt' ? fs : rand() < 0.35 ? 'dirt' : 'turf';
     let tr = rand(), tk = 0; while (tk < THEMES.length - 1 && (tr -= THEMES[tk].chance) > 0) tk++;
-    const theme = THEMES.find(x => x.key === ft) || THEMES[tk];   // ためし用：sessionStorage の t（turf / space / sea / candy / ice / lava / dino）
+    const theme = THEMES.find(x => x.key === ft) || THEMES[tk];   // ためし用：sessionStorage の t（turf / space / sea / candy / ice / lava / dino / desert / sakura / city）
     // うちゅうでは あめの かわりに りゅうせいぐん（あれやすさは あめと おなじ）
     if (theme.key === 'space' && weather.key === 'rain') weather = { ...weather, key: 'meteor', label: '流星群', icon: '☄️', tip: '流星群の日は荒れやすい！ 人気のない馬にもチャンス。' };
     // うみの そこでは あわ、おかしの くにでは おかしの あめ
@@ -469,6 +472,9 @@
     if (theme.key === 'ice' && weather.key === 'rain') weather = { ...weather, key: 'blizzard', label: '吹雪', icon: '🌨️', tip: '吹雪の日は荒れやすい！ 人気のない馬にもチャンス。' };
     if (theme.key === 'lava' && weather.key === 'rain') weather = { ...weather, key: 'ember', label: '火の粉', icon: '🔥', tip: '火の粉がまう日は荒れやすい！ 人気のない馬にもチャンス。' };
     if (theme.key === 'dino' && weather.key === 'rain') weather = { ...weather, key: 'leaves', label: '葉っぱの雨', icon: '🍃', tip: '葉っぱがまう日は荒れやすい！ 人気のない馬にもチャンス。' };
+    // さばくでは すなあらし、さくらの さとでは はなふぶき（よるの まちは あめの まま）
+    if (theme.key === 'desert' && weather.key === 'rain') weather = { ...weather, key: 'sand', label: '砂あらし', icon: '🌪️', tip: '砂あらしの日は荒れやすい！ 人気のない馬にもチャンス。' };
+    if (theme.key === 'sakura' && weather.key === 'rain') weather = { ...weather, key: 'petals', label: '花ふぶき', icon: '🌸', tip: '花ふぶきの日は荒れやすい！ 人気のない馬にもチャンス。' };
     const style = HORSES.map(() => STYLES[Math.floor(rand() * STYLES.length)]);
     // ふとい「おいこみ」は 2とうまで（6とうが よこに ならんでも かさならない はばに する）
     style.forEach((st, i) => { if (st === STYLES[3] && style.slice(0, i).filter(x => x === STYLES[3]).length >= 2) style[i] = STYLES[Math.floor(rand() * 3)]; });
@@ -1294,6 +1300,15 @@
         ctx.fillStyle = 'rgba(0,0,0,.15)'; dot(tr.x + 4, tr.y + 5, tr.r);
         ctx.fillStyle = '#2f7a3a'; for (let q = 0; q < 6; q++) { ctx.beginPath(); ctx.ellipse(tr.x + Math.cos(q * 1.05) * tr.r * 0.55, tr.y + Math.sin(q * 1.05) * tr.r * 0.55, tr.r * 0.6, tr.r * 0.22, q * 1.05, 0, 7); ctx.fill(); }
         ctx.fillStyle = '#7a5a34'; dot(tr.x, tr.y, tr.r * 0.22);
+      } else if (th.key === 'desert') {   // サボテン と いわ
+        ctx.fillStyle = 'rgba(120,80,30,.18)'; dot(tr.x + 4, tr.y + 5, tr.r * 0.8);
+        ctx.fillStyle = k % 2 ? '#4f9a55' : '#b8925a'; dot(tr.x, tr.y, tr.r * 0.75); ctx.fillStyle = k % 2 ? '#6fb86a' : '#d0ae78'; dot(tr.x - tr.r * 0.2, tr.y - tr.r * 0.2, tr.r * 0.4);
+      } else if (th.key === 'sakura') {   // さくらの き
+        ctx.fillStyle = 'rgba(0,0,0,.14)'; dot(tr.x + 4, tr.y + 5, tr.r);
+        ctx.fillStyle = '#f59ab8'; dot(tr.x, tr.y, tr.r); ctx.fillStyle = '#ffd0df'; dot(tr.x - tr.r * 0.25, tr.y - tr.r * 0.25, tr.r * 0.6);
+      } else if (th.key === 'city') {     // ビル
+        ctx.fillStyle = '#2c3558'; ctx.fillRect(tr.x - tr.r * 0.8, tr.y - tr.r * 0.8, tr.r * 1.6, tr.r * 1.6);
+        ctx.fillStyle = '#ffe27a'; for (let q = 0; q < 4; q++) ctx.fillRect(tr.x - tr.r * 0.5 + (q % 2) * tr.r * 0.6, tr.y - tr.r * 0.5 + (q >> 1) * tr.r * 0.6, tr.r * 0.3, tr.r * 0.3);
       } else {                            // ぺろぺろキャンディ・ドーナツ
         ctx.fillStyle = 'rgba(160,70,110,.2)'; dot(tr.x + 3, tr.y + 4, tr.r);
         ctx.fillStyle = ['#ff7fb0', '#7fc8ff', '#ffc94d', '#b98cff'][k % 4]; dot(tr.x, tr.y, tr.r);
@@ -1333,6 +1348,11 @@
       ctx.fillStyle = ice ? '#bfe6fa' : lava ? '#ff6a1f' : '#5fb6d8'; ctx.beginPath(); ctx.ellipse(PX, PZ, 78, 36, 0, 0, 7); ctx.fill();
       ctx.fillStyle = lava ? 'rgba(255,220,120,.5)' : 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.ellipse(CX - 70, CY - 2, 30, 8, 0, 0, 7); ctx.fill();
       flowers.forEach((f, k) => { if (inPond(f)) return; ctx.fillStyle = ice ? '#ffffff' : lava ? '#ff9a3a' : (k % 2 ? '#f0d860' : '#2f7a3a'); dot(f.x, f.y, 2); });
+    } else if (th.key === 'desert' || th.key === 'sakura' || th.key === 'city') {   // オアシス／さくらの いけ／よるの ふんすい
+      const de = th.key === 'desert', sa = th.key === 'sakura';
+      ctx.fillStyle = de ? '#4fb8d8' : sa ? '#7cc4e6' : '#3a5fb0'; ctx.beginPath(); ctx.ellipse(PX, PZ, 78, 36, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.beginPath(); ctx.ellipse(CX - 70, CY - 2, 30, 8, 0, 0, 7); ctx.fill();
+      flowers.forEach((f, k) => { if (inPond(f)) return; ctx.fillStyle = de ? '#c9a468' : sa ? (k % 2 ? '#ffc1d6' : '#ffffff') : ['#ffe27a', '#ffffff', '#7fd8ff'][k % 3]; dot(f.x, f.y, 2); });
     } else {                              // いちごミルクの いけ と カラースプレー
       ctx.fillStyle = '#ff9fc0'; ctx.beginPath(); ctx.ellipse(PX, PZ, 78, 36, 0, 0, 7); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.ellipse(CX - 70, CY - 2, 30, 8, 0, 0, 7); ctx.fill();
@@ -1417,6 +1437,24 @@
         ctx.save(); ctx.translate(lx, ly); ctx.rotate(Math.sin(clock * 1.6 + i) * 1.1 + i); ctx.fillStyle = LC[i % 5];
         ctx.beginPath(); ctx.ellipse(0, 0, 9 + (i % 3) * 2, 4, 0, 0, 7); ctx.fill();
         ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(8, 0); ctx.stroke(); ctx.restore();
+      }
+      return;
+    }
+    if (k === 'sand') {   // すなあらし：よこに ながれる すなの すじ と つぶ
+      ctx.fillStyle = 'rgba(205,165,95,.26)'; ctx.fillRect(0, 0, W, H);
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 70; i++) {
+        const sp = 260 + (i % 5) * 60, x = ((i * 97.3 + clock * sp) % (W + 80)) - 40, y = (i * 53.7 + Math.sin(clock * 0.8 + i) * 12) % H, len = 14 + (i % 4) * 8;
+        ctx.strokeStyle = `rgba(240,215,160,${0.3 + (i % 3) * 0.12})`; ctx.lineWidth = 1.4 + (i % 3) * 0.6; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - len, y - 2); ctx.stroke();
+      }
+      return;
+    }
+    if (k === 'petals') {   // はなふぶき：ひらひら まいおちる さくらの はなびら
+      ctx.fillStyle = 'rgba(255,200,220,.12)'; ctx.fillRect(0, 0, W, H);
+      for (let i = 0; i < 60; i++) {
+        const u = (clock / (3.4 + (i % 4) * 0.8) + i * 0.291) % 1, lx = ((i * 149 + u * 120) % W) + Math.sin(clock * 1.1 + i) * 18, ly = -20 + u * (H + 40);
+        ctx.save(); ctx.translate(lx, ly); ctx.rotate(Math.sin(clock * 1.4 + i) * 1.2 + i); ctx.fillStyle = i % 3 ? '#ffc1d6' : '#fff0f5';
+        ctx.beginPath(); ctx.ellipse(0, 0, 6 + (i % 3), 3.4, 0, 0, 7); ctx.fill(); ctx.restore();
       }
       return;
     }
@@ -1670,6 +1708,8 @@
         if (race.weather.key === 'bubble') say(`泡がいっぱいの中 ${race.dist}m、スタート！`, `泡がいっぱいの中、${race.dist}メートル、スタートしました！`);
         else if (race.weather.key === 'sweets') say(`お菓子が降る中 ${race.dist}m、スタート！`, `お菓子が降る中、${race.dist}メートル、スタートしました！`);
         else if (race.weather.key === 'meteor') say(`流星群の中 ${race.dist}m、スタート！`, `流星群の中、${race.dist}メートル、スタートしました！`);
+        else if (race.weather.key === 'sand') say(`砂あらしの中 ${race.dist}m、スタート！`, `砂あらしの中、${race.dist}メートル、スタートしました！`);
+        else if (race.weather.key === 'petals') say(`花ふぶきの中 ${race.dist}m、スタート！`, `花ふぶきの中、${race.dist}メートル、スタートしました！`);
         else if (race.weather.key === 'blizzard') say(`吹雪の中 ${race.dist}m、スタート！`, `吹雪の中、${race.dist}メートル、スタートしました！`);
         else if (race.weather.key === 'ember') say(`火の粉がまう中 ${race.dist}m、スタート！`, `火の粉がまう中、${race.dist}メートル、スタートしました！`);
         else if (race.weather.key === 'leaves') say(`葉っぱがまう中 ${race.dist}m、スタート！`, `葉っぱがまう中、${race.dist}メートル、スタートしました！`);
@@ -2042,6 +2082,9 @@
       ice:   { path: '#c4dcee', shore: '#ffffff', pads: '#ffffff', padA: '#ffffff', stripe: 0.55 },
       lava:  { path: '#6e554c', shore: '#1c0f0d', pads: '#52392f', padA: '#52392f', stripe: 0.07 },
       dino:  { path: '#d9c594', shore: '#d9c594', pads: '#2f6b3a', padA: '#c9b27e', stripe: 0.07 },
+      desert: { path: '#d6b878', shore: '#7fc98a', pads: '#dcc08a', padA: '#dcc08a', stripe: 0.14 },
+      sakura: { path: '#efe3cc', shore: '#efe3cc', pads: '#f7c6d6', padA: '#d9cdb4', stripe: 0.07 },
+      city:   { path: '#3a4468', shore: '#2c365e', pads: '#2c365e', padA: '#2c365e', stripe: 0.05 },
     };
     function decoFlats(key, th) {
       const c = DCOL[key], o = [[D.stripes, mix(g.rgb(th.infield), [1, 1, 1], c.stripe)], [D.path, g.rgb(c.path)], [D.shore, g.rgb(c.shore)], [D.pads, g.rgb(c.pads)]];
@@ -2151,6 +2194,56 @@
           b(x, 5 + y, z, 4.6, 4, 3.4, c, 0.4); b(x + 4.4, 9.5 + y, z, 3, 2.8, 2.6, c, 0.4); b(x + 5.6, 10.4 + y, z + 2.2, 0.7, 0.8, 0.6, [0.1, 0.1, 0.12], 0.9); b(x - 5.5, 4.5 + y, z, 3.2, 1.5, 1.5, c, 0.4); b(x - 1.5, 1.4 + y, z + 1.6, 1.2, 1.6, 1.2, c, 0.4); b(x + 1.5, 1.4 + y, z - 1.6, 1.2, 1.6, 1.2, c, 0.4); });
         // みずのみばの はす
         for (let q = 0; q < 5; q++) b(PX + cs(q * 1.3) * (30 + q * 6), 1, PZ + sn(q * 1.3) * (14 + q * 2), 6, 0.5, 4.5, [0.3, 0.62, 0.32], 0.2);
+      } else if (key === 'desert') {
+        // ピラミッド（だんだん）
+        for (let q = 0; q < 6; q++) b(648, 3 + q * 7.4, 252, 40 - q * 6.6, 5.2, 28 - q * 4.6, q % 2 ? [0.86, 0.7, 0.42] : [0.92, 0.77, 0.48], 0.15);
+        b(648, 48.5, 252, 3.2, 3.6, 2.6, [1, 0.86, 0.35], 0.8);
+        // サボテン
+        [[232, 300, 13], [200, 205, 11], [702, 212, 12], [160, 262, 9], [742, 262, 9]].forEach(([x, z, r]) => { const G = [0.3, 0.6, 0.34]; b(x, r, z, r * 0.32, r, r * 0.32, G, 0.2); b(x - r * 0.6, r * 1.1, z, r * 0.2, r * 0.5, r * 0.2, G, 0.2); b(x - r * 0.32, r * 0.72, z, r * 0.32, r * 0.16, r * 0.18, G, 0.2); b(x + r * 0.6, r * 1.4, z, r * 0.2, r * 0.42, r * 0.2, G, 0.2); b(x + r * 0.32, r * 1.1, z, r * 0.32, r * 0.16, r * 0.18, G, 0.2); b(x, r * 2.05, z, r * 0.16, r * 0.12, r * 0.16, [1, 0.5, 0.6], 0.5); });
+        // オアシスの ヤシ
+        [[368, 204, 11], [532, 188, 12], [452, 150, 9]].forEach(([x, z, r]) => { for (let q = 0; q < 5; q++) b(x + q * q * 0.18, 3 + q * r * 0.42, z, r * 0.2, r * 0.3, r * 0.2, [0.52, 0.38, 0.22], 0); for (let q = 0; q < 6; q++) b(x + 4.5 + cs(q * 1.047) * r * 0.75, r * 2.2 - (q % 2) * 2 + sn(t * 0.8 + q) * 0.6, z + sn(q * 1.047) * r * 0.5, r * 0.66, r * 0.2, r * 0.36, q % 2 ? [0.2, 0.55, 0.28] : [0.32, 0.68, 0.32], 0.05); });
+        // テント
+        [[690, 322, 0], [238, 338, 1]].forEach(([x, z, k]) => { for (let q = 0; q < 4; q++) b(x, 2 + q * 4, z, 12 - q * 3, 3.4, 9 - q * 2.2, (q + k) % 2 ? [0.85, 0.3, 0.3] : [1, 0.95, 0.85], 0.2); b(x, 19, z, 1, 2.4, 1, [1, 0.85, 0.3], 0.6); });
+        // いわ と つぼ
+        [[500, 165, 8], [320, 350, 7]].forEach(([x, z, r]) => { b(x, r * 0.5, z, r, r * 0.7, r * 0.8, [0.72, 0.56, 0.36], 0.1); b(x + r * 0.55, r * 0.9, z, r * 0.5, r * 0.45, r * 0.45, [0.8, 0.65, 0.44], 0.1); });
+        [[588, 352], [600, 349]].forEach(([x, z], k) => { b(x, 4, z, 3.4, 4.4, 3.4, k ? [0.75, 0.42, 0.28] : [0.62, 0.36, 0.26], 0.5); b(x, 8.6, z, 2, 1.2, 2, [0.45, 0.26, 0.2], 0.4); });
+        // ラクダ（ゆっくり あるく）
+        [[296, 348, 0], [650, 344, 1]].forEach(([x0, z, k]) => { const x = x0 + sn(t * 0.25 + k * 2) * 16, y = Math.abs(sn(t * 2 + k)) * 0.8, C = [0.82, 0.64, 0.4];
+          b(x, 9 + y, z, 7.5, 4.2, 3.6, C, 0.2); b(x - 1, 13.5 + y, z, 3, 3, 2.6, C, 0.2); b(x + 7, 12 + y, z, 1.6, 5, 1.6, C, 0.2); b(x + 9, 17.5 + y, z, 3, 2, 2, C, 0.2);
+          for (const [dx, dz] of [[-4.5, -1.6], [-4.5, 1.6], [4.5, -1.6], [4.5, 1.6]]) b(x + dx, 3.4, z + dz, 1.1, 3.6, 1.1, [0.72, 0.55, 0.34], 0.2); });
+      } else if (key === 'sakura') {
+        // とりい
+        const R = [0.88, 0.22, 0.2];
+        b(632, 15, 252, 2.4, 15, 2.4, R, 0.4); b(664, 15, 252, 2.4, 15, 2.4, R, 0.4); b(648, 24, 252, 19, 1.5, 1.8, R, 0.4); b(648, 31, 252, 23, 2.2, 2.6, R, 0.4); b(648, 34.5, 252, 25.5, 1.5, 3, [0.16, 0.14, 0.14], 0.3);
+        b(632, 1.5, 252, 4, 1.8, 4, [0.3, 0.3, 0.32], 0.2); b(664, 1.5, 252, 4, 1.8, 4, [0.3, 0.3, 0.32], 0.2);
+        // さくらの き
+        [[232, 300, 15], [200, 205, 13], [702, 212, 14], [690, 322, 12], [500, 165, 10], [160, 262, 11], [742, 262, 11]].forEach(([x, z, r]) => { b(x, r * 0.5, z, r * 0.2, r * 0.65, r * 0.2, [0.4, 0.27, 0.2], 0); b(x, r * 1.3, z, r, r * 0.85, r, [0.98, 0.66, 0.78], 0.1); b(x - r * 0.4, r * 1.75, z, r * 0.62, r * 0.55, r * 0.62, [1, 0.8, 0.88], 0.1); b(x + r * 0.45, r * 1.6, z + r * 0.2, r * 0.55, r * 0.5, r * 0.55, [1, 0.74, 0.84], 0.1); });
+        // いけの はし と こい
+        for (let q = 0; q < 11; q++) { const a = q / 10 * Math.PI; b(PX - 35 + q * 7, 1.5 + sn(a) * 8, PZ, 4.4, 1.3, 6, R, 0.4); if (q % 2 === 0) { b(PX - 35 + q * 7, 6 + sn(a) * 8, PZ - 5.6, 0.8, 3, 0.8, R, 0.4); b(PX - 35 + q * 7, 6 + sn(a) * 8, PZ + 5.6, 0.8, 3, 0.8, R, 0.4); } }
+        for (let q = 0; q < 5; q++) { const a = t * 0.35 * (q % 2 ? 1 : -1) + q * 1.26, rx = 56 - (q % 3) * 12, rz = 24 - (q % 3) * 5, c = q % 2 ? [1, 0.5, 0.2] : [1, 0.97, 0.94];
+          b(PX + cs(a) * rx, 1.2, PZ + sn(a) * rz, 3.6, 1, 2.2, c, 0.6); b(PX + cs(a - 0.1) * rx, 1.2, PZ + sn(a - 0.1) * rz, 1.8, 0.8, 1.6, c, 0.6); }
+        for (let q = 0; q < 12; q++) b(PX + cs(q * 2.4 + t * 0.05) * (20 + (q % 4) * 14), 1.1, PZ + sn(q * 2.4 + t * 0.05) * (8 + (q % 4) * 6), 1.6, 0.3, 1.2, [1, 0.8, 0.88], 0.3);
+        // いしどうろう
+        [[606, 262], [690, 262]].forEach(([x, z]) => { b(x, 4, z, 1.6, 4.5, 1.6, [0.6, 0.6, 0.62], 0.2); b(x, 10.5, z, 3.2, 2.6, 3.2, [1, 0.9, 0.55], 0.8); b(x, 14, z, 4.4, 1.6, 4.4, [0.5, 0.5, 0.53], 0.2); });
+        // ちょうちん と だんご
+        [[296, 348, 0], [320, 350, 1], [588, 352, 2], [660, 346, 3]].forEach(([x, z, k]) => { b(x, 7, z, 0.8, 7.5, 0.8, [0.4, 0.27, 0.2], 0); b(x, 16 + sn(t * 0.9 + k) * 0.5, z, 3.4, 4.2, 3.4, k % 2 ? [1, 0.95, 0.9] : [0.92, 0.25, 0.25], 0.6); });
+        [[238, 338]].forEach(([x, z]) => { b(x, 3, z, 13, 3, 8, [0.55, 0.38, 0.24], 0.2); [[1, 0.72, 0.82], [1, 1, 1], [0.6, 0.82, 0.5]].forEach((c, q) => b(x - 6 + q * 6, 9, z, 3, 3, 3, c, 0.6)); });
+      } else if (key === 'city') {
+        // かんらんしゃ（ゆっくり まわる）
+        const wy = 36, WR = 27, LC = [[1, 0.45, 0.5], [1, 0.85, 0.35], [0.45, 0.9, 0.6], [0.45, 0.75, 1], [0.8, 0.55, 1], [1, 0.65, 0.3]];
+        b(636, 17, 252, 1.6, 19, 1.6, [0.75, 0.78, 0.86], 0.5); b(660, 17, 252, 1.6, 19, 1.6, [0.75, 0.78, 0.86], 0.5); b(648, wy, 252, 4, 4, 3, [1, 0.9, 0.5], 0.8);
+        for (let q = 0; q < 12; q++) { const a = t * 0.12 + q * 0.5236; b(648 + cs(a) * WR, wy + sn(a) * WR, 252, 3.6, 3.6, 3, LC[q % 6], 0.7); b(648 + cs(a) * WR * 0.5, wy + sn(a) * WR * 0.5, 251, 1.1, 1.1, 1, [0.8, 0.83, 0.92], 0.5); b(648 + cs(a + 0.26) * WR, wy + sn(a + 0.26) * WR, 251, 1.2, 1.2, 1, [0.8, 0.83, 0.92], 0.5); }
+        // ビル（まどの あかり）
+        [[232, 300, 13, 44], [200, 205, 11, 36], [702, 212, 12, 40], [160, 262, 9, 28], [742, 262, 9, 30]].forEach(([x, z, r, hh], k) => { b(x, hh / 2, z, r, hh / 2, r * 0.8, [[0.34, 0.41, 0.66], [0.42, 0.38, 0.68], [0.3, 0.45, 0.62]][k % 3], 0.3);
+          for (let q = 0; q < 12; q++) b(x - r * 0.5 + (q % 3) * r * 0.5, hh * (0.22 + (q / 3 | 0) * 0.18), z + r * 0.78, r * 0.13, hh * 0.045, r * 0.08, (q * 7 + k) % 5 ? [1, 0.88, 0.45] : [0.5, 0.85, 1], 0.9); b(x, hh + 2, z, 0.7, 3, 0.7, [0.9, 0.3, 0.3], 0.6); });
+        // がいとう
+        [[690, 322], [500, 165], [320, 350], [606, 352]].forEach(([x, z]) => { b(x, 8, z, 0.8, 8.5, 0.8, [0.6, 0.63, 0.72], 0.4); b(x, 17.5, z, 2.6, 2.6, 2.6, [1, 0.92, 0.6], 0.9); });
+        // いろが ゆっくり かわる ふんすい
+        b(PX, 2, PZ, 9, 2.5, 6, [0.8, 0.84, 0.95], 0.6);
+        for (let q = 0; q < 10; q++) { const ph = (t * 0.6 + q / 10) % 1, h = t * 0.15 + q * 0.6, c = [0.6 + 0.4 * sn(h), 0.6 + 0.4 * sn(h + 2.1), 0.6 + 0.4 * sn(h + 4.2)]; b(PX + cs(q * 0.628) * ph * 19, 14 + 26 * 4 * ph * (1 - ph) - 14 * ph, PZ + sn(q * 0.628) * ph * 10, 1.8, 1.8, 1.8, c, 0.8); }
+        // くるま（ゆっくり はしる）
+        [[0, 352, [0.95, 0.3, 0.3]], [1, 346, [0.35, 0.65, 1]], [2, 352, [1, 0.85, 0.3]]].forEach(([k, z, c]) => { const x = 250 + ((t * 9 + k * 40) % 60) + (k === 1 ? 380 - ((t * 18) % 60) : 0);
+          b(x, 3, z, 6.5, 2.6, 3.4, c, 0.7); b(x - 0.8, 6, z, 3.6, 2, 2.8, [0.75, 0.9, 1], 0.8); b(x + 6.2, 3, z, 0.8, 0.9, 2, [1, 0.95, 0.7], 0.9); b(x - 4, 1, z + 2.6, 1.4, 1.4, 0.8, [0.1, 0.1, 0.12], 0.3); b(x + 4, 1, z + 2.6, 1.4, 1.4, 0.8, [0.1, 0.1, 0.12], 0.3); });
       } else {
         // 3だんの ケーキ
         b(648, 8, 252, 37, 9, 26, [1, 0.95, 0.85], 0.3); b(648, 24, 252, 25, 8, 17.5, [1, 0.7, 0.82], 0.3); b(648, 38, 252, 13.5, 7, 9.5, [1, 0.95, 0.85], 0.3); b(648, 49, 252, 5, 6, 5, [0.9, 0.15, 0.25], 0.7);
@@ -2167,7 +2260,7 @@
       }
     }
     const PAL = { space: ['#e58f5a', '#7fd0c4', '#e6c86a', '#c58bff', '#f08aa5'], sea: ['#ff8fa3', '#ffb347', '#c58bff', '#6fe0c0'], candy: ['#ff7fb0', '#7fc8ff', '#ffc94d', '#b98cff'] };
-    const POND = { turf: '#6dbbe3', space: '#7a5ce0', sea: '#78d7f5', candy: '#ff9fc0', ice: '#bfe6fa', lava: '#ff6a1f', dino: '#5fb6d8' };
+    const POND = { turf: '#6dbbe3', space: '#7a5ce0', sea: '#78d7f5', candy: '#ff9fc0', ice: '#bfe6fa', lava: '#ff6a1f', dino: '#5fb6d8', desert: '#4fb8d8', sakura: '#7cc4e6', city: '#3a5fb0' };
     let gate = null;
     // しゃしんはんてい：1ちゃくの はなが ゴールラインに とどく しゅんかんまで スローで もどして とめる
     // とめずに、ゴールラインを とおりすぎる ところまで スローで ながす
@@ -2208,7 +2301,7 @@
       g.ball(PX, 0.2, PZ, 78, 0.8, 36, g.rgb(POND[key]), 0.5);
       flowers.forEach((f, k) => {
         if (Math.hypot((f.x - PX) / 84, (f.y - PZ) / 42) < 1 || (f.x > 328 && f.x < 572 && f.y < 349 && f.y > 240)) return;
-        const col = key === 'turf' ? g.rgb(f.c) : key === 'space' ? (k % 3 ? [1, 1, 1] : [1, 0.89, 0.48]) : key === 'sea' ? [0.9, 0.98, 1] : key === 'ice' ? [1, 1, 1] : key === 'lava' ? [1, 0.55, 0.18] : key === 'dino' ? (k % 2 ? [0.95, 0.85, 0.35] : [0.2, 0.5, 0.25]) : g.rgb(PAL.candy[k % 4]);
+        const col = key === 'turf' ? g.rgb(f.c) : key === 'space' ? (k % 3 ? [1, 1, 1] : [1, 0.89, 0.48]) : key === 'sea' ? [0.9, 0.98, 1] : key === 'desert' ? [0.8, 0.65, 0.4] : key === 'sakura' ? (k % 2 ? [1, 0.76, 0.84] : [1, 1, 1]) : key === 'city' ? [[1, 0.89, 0.48], [1, 1, 1], [0.5, 0.85, 1]][k % 3] : key === 'ice' ? [1, 1, 1] : key === 'lava' ? [1, 0.55, 0.18] : key === 'dino' ? (k % 2 ? [0.95, 0.85, 0.35] : [0.2, 0.5, 0.25]) : g.rgb(PAL.candy[k % 4]);
         g.ball(f.x, key === 'sea' ? 3 + (t * 10 + k * 13) % 30 : 2, f.y, 2.2, 2.2, 2.2, col, 0.4);
       });
       if (key === 'space') skyStars.forEach((st, k) => { if (k % 2) g.ball(st.x, 1, st.y, st.r * 1.6, 0.6, st.r * 1.6, [1, 1, 1], 0); });
@@ -2218,6 +2311,10 @@
         if (key === 'turf') { g.ball(tr.x, r * 0.5, tr.y, r * 0.22, r * 0.6, r * 0.22, [0.42, 0.29, 0.18], 0); g.ball(tr.x, r * 1.25, tr.y, r, r * 0.95, r, [0.2, 0.47, 0.24], 0.05); g.ball(tr.x - r * 0.2, r * 1.75, tr.y, r * 0.62, r * 0.6, r * 0.62, [0.27, 0.58, 0.31], 0.05); }
         else if (key === 'space') { const c = g.rgb(PAL.space[k % 5]), y = r * 1.6 + Math.sin(t * 0.6 + k) * 3; g.ball(tr.x, y, tr.y, r, r, r, c, 0.4); if (k % 3 === 0) g.ball(tr.x, y, tr.y, r * 1.8, r * 0.07, r * 1.8, [1, 0.94, 0.78], 0.2); }
         else if (key === 'sea') { const c = g.rgb(PAL.sea[k % 4]); for (let q = 0; q < 5; q++) g.ball(tr.x + Math.cos(q * 1.26) * r * 0.5, r * (0.5 + (q % 3) * 0.28), tr.y + Math.sin(q * 1.26) * r * 0.5, r * 0.42, r * (0.6 + (q % 3) * 0.25), r * 0.42, c, 0.3); }
+        else if (key === 'desert') { if (k % 2) { const G = [0.3, 0.6, 0.34]; g.ball(tr.x, r * 0.95, tr.y, r * 0.3, r * 0.95, r * 0.3, G, 0.2); g.ball(tr.x - r * 0.55, r * 1.05, tr.y, r * 0.2, r * 0.45, r * 0.2, G, 0.2); g.ball(tr.x - r * 0.3, r * 0.75, tr.y, r * 0.3, r * 0.14, r * 0.16, G, 0.2); g.ball(tr.x + r * 0.55, r * 1.3, tr.y, r * 0.2, r * 0.4, r * 0.2, G, 0.2); g.ball(tr.x + r * 0.3, r * 1.05, tr.y, r * 0.3, r * 0.14, r * 0.16, G, 0.2); }
+          else { g.ball(tr.x, r * 0.45, tr.y, r * 0.9, r * 0.6, r * 0.8, [0.72, 0.56, 0.36], 0.1); g.ball(tr.x + r * 0.4, r * 0.8, tr.y, r * 0.45, r * 0.4, r * 0.4, [0.8, 0.65, 0.44], 0.1); } }
+        else if (key === 'sakura') { g.ball(tr.x, r * 0.5, tr.y, r * 0.2, r * 0.6, r * 0.2, [0.4, 0.27, 0.2], 0); g.ball(tr.x, r * 1.25, tr.y, r, r * 0.9, r, [0.98, 0.66, 0.78], 0.1); g.ball(tr.x - r * 0.3, r * 1.7, tr.y, r * 0.62, r * 0.58, r * 0.62, [1, 0.8, 0.88], 0.1); g.ball(tr.x + r * 0.4, r * 1.55, tr.y + r * 0.2, r * 0.5, r * 0.45, r * 0.5, [1, 0.74, 0.84], 0.1); }
+        else if (key === 'city') { const hh = r * (1.6 + (k % 3) * 0.5); g.ball(tr.x, hh, tr.y, r * 0.7, hh, r * 0.6, [[0.34, 0.41, 0.66], [0.42, 0.38, 0.68], [0.3, 0.45, 0.62]][k % 3], 0.3); for (let q = 0; q < 6; q++) g.ball(tr.x - r * 0.28 + (q % 2) * r * 0.56, hh * (0.55 + (q >> 1) * 0.4), tr.y + r * 0.56, r * 0.14, r * 0.18, r * 0.08, (q + k) % 4 ? [1, 0.88, 0.45] : [0.5, 0.85, 1], 0.9); }
         else if (key === 'ice') { g.ball(tr.x, r * 0.5, tr.y, r * 0.2, r * 0.6, r * 0.2, [0.42, 0.29, 0.18], 0); g.ball(tr.x, r * 1.15, tr.y, r, r * 0.8, r, [0.22, 0.48, 0.4], 0.05); g.ball(tr.x, r * 1.75, tr.y, r * 0.78, r * 0.5, r * 0.78, [0.96, 0.98, 1], 0.3); g.ball(tr.x, r * 2.3, tr.y, r * 0.4, r * 0.45, r * 0.4, [0.96, 0.98, 1], 0.3); }
         else if (key === 'lava') { g.ball(tr.x, r * 0.55, tr.y, r, r * 0.75, r, [0.47, 0.37, 0.34], 0.1); g.ball(tr.x + r * 0.3, r * 1.1, tr.y, r * 0.55, r * 0.55, r * 0.55, [0.57, 0.46, 0.42], 0.1); if (k % 3 === 0) g.ball(tr.x - r * 0.2, r * 1.25, tr.y + r * 0.3, r * 0.3, r * 0.2, r * 0.3, [1, 0.5, 0.15], 0.9); }
         else if (key === 'dino') { g.ball(tr.x, r * 1.1, tr.y, r * 0.17, r * 1.15, r * 0.17, [0.5, 0.36, 0.2], 0); for (let q = 0; q < 6; q++) g.ball(tr.x + Math.cos(q * 1.047) * r * 0.7, r * 2.15 - (q % 2) * r * 0.15, tr.y + Math.sin(q * 1.047) * r * 0.45, r * 0.62, r * 0.2, r * 0.34, q % 2 ? [0.2, 0.52, 0.26] : [0.28, 0.62, 0.3], 0.05); }
