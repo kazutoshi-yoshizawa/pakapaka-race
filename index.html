@@ -879,7 +879,8 @@
       setSpurt() { spurt = true; crowd(0.2, 1.5); },                 // さいごの ちょくせんで わきあがる
       cheerOff() { crowd(0, 3); },                                  // 2ちゃくが ゴールしたら ゆっくり きえる
       bet(n) { seq(n === 10 ? [84, 91] : n === 0 ? [72, 67] : [84], 0.05, 'square', 0.14, 0.08); },
-      don() { seq([43, 36], 0.03, 'triangle', 0.3, 0.24); },                       // なまえが 「ドン」と でる
+      don() { seq([43, 36], 0.03, 'triangle', 0.3, 0.24); },
+      roll() { seq(Array.from({ length: 15 }, (_, q) => 50 + (q % 2)), 0.062, 'triangle', 0.13, 0.055); },   // 1ちゃくの まえの ドラムロール                       // なまえが 「ドン」と でる
       fan() { seq([72, 76, 79, 84], 0.09, 'square', 0.12, 0.18); },                // ぜんいん しゅうごう
       gate() {   // ゲートが ひらく「ガチャッ」：かなものの かるい おと（ガ）→ つよく はねる おと（チャッ）
         if (!ac) return; const t = ac.currentTime + 0.02;
@@ -1533,19 +1534,79 @@
     }
     if (phase === 'result') {
       for (const p of confetti) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.fillRect(-5, -3, 10, 6); ctx.restore(); }
-      ctx.fillStyle = 'rgba(255,253,247,.94)'; ctx.beginPath(); ctx.roundRect(W / 2 - 190, H / 2 - 95, 380, 190, 16); ctx.fill();
-      ctx.strokeStyle = '#c8961e'; ctx.lineWidth = 4; ctx.stroke();
-      ctx.fillStyle = '#2b2a26'; ctx.textAlign = 'center'; ctx.font = `bold 24px ${FONT}`;
-      ctx.fillText('結果発表', W / 2, H / 2 - 60);
-      race.order.slice(0, 3).forEach((h, r) => {
-        const y = H / 2 - 14 + r * 38;
-        ctx.fillStyle = '#2b2a26'; ctx.font = `bold 20px ${FONT}`; ctx.textAlign = 'left';
-        ctx.fillText(`${r + 1}着`, W / 2 - 130, y);
-        ctx.fillStyle = HORSES[h].color; ctx.beginPath(); ctx.arc(W / 2 - 22, y, 15, 0, 7); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(String(h + 1), W / 2 - 22, y + 1);
-        ctx.fillStyle = '#2b2a26'; ctx.font = `bold 20px ${FONT}`; ctx.textAlign = 'left'; ctx.fillText(HORSES[h].name, W / 2 + 4, y, 150);
-      });
+      drawResultPanel(FONT);
     }
+  }
+
+  // ---- けっかはっぴょう：3ちゃく → 2ちゃく → （ためて）1ちゃく の じゅんに でる。てんめつは させない ----
+  function gapLabel(d) { return d < 0.02 ? 'ハナ差' : d < 0.04 ? 'アタマ差' : d < 0.07 ? 'クビ差' : d < 0.12 ? '1/2馬身' : d > 1.7 ? '大差' : `${Math.max(1, Math.round(d / 0.166))}馬身`; }
+  function isMine(h) { return single[h] > 0 || placeB[h] > 0 || [exacta, quin, wide].some(m => m.some((row, a) => row.some((v, b) => v > 0 && (a === h || b === h)))); }
+  function drawResultPanel(FONT) {
+    const o = race.order, T = resultT, px = W / 2 - 210, py = 214, pw = 420, ph = 252, ez = x => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
+    const T3 = 0.4, T2 = 0.9, T1 = 1.9;
+    if (race.rv === undefined) race.rv = 0;
+    if (T >= T3 && race.rv < 1) { race.rv = 1; Snd.bet(1); }
+    if (T >= T2 && race.rv < 2) { race.rv = 2; Snd.bet(1); Snd.roll(); }
+    if (T >= T1 && race.rv < 3) { race.rv = 3; Snd.don(); }
+    const k0 = ez(T / 0.3);
+    ctx.save(); ctx.translate(W / 2, py + ph / 2); ctx.scale(0.85 + 0.15 * k0, 0.85 + 0.15 * k0); ctx.translate(-W / 2, -(py + ph / 2)); ctx.globalAlpha = k0;
+    // わく：こい こん に きんの ふち
+    const bg = ctx.createLinearGradient(0, py, 0, py + ph); bg.addColorStop(0, '#24305e'); bg.addColorStop(1, '#141a38');
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.roundRect(px + 4, py + 8, pw, ph, 20); ctx.fill();
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 20); ctx.fill();
+    ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 4; ctx.stroke();
+    ctx.strokeStyle = 'rgba(242,193,78,.35)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(px + 8, py + 8, pw - 16, ph - 16, 14); ctx.stroke();
+    ctx.textBaseline = 'middle';
+    const badge = (x, y, txt, col, fg) => { ctx.font = `bold 12px ${FONT}`; const w = ctx.measureText(txt).width + 14; ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(x, y - 10, w, 20, 10); ctx.fill(); ctx.fillStyle = fg || '#fff'; ctx.textAlign = 'left'; ctx.fillText(txt, x + 7, y + 1); return w + 6; };
+    const num = (h, x, y, r) => { ctx.fillStyle = HORSES[h].color; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.round(r * 1.15)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(String(h + 1), x, y + 1); };
+    // 1ちゃく（うえ はんぶん）
+    const a1 = ez((T - T1) / 0.45), h1 = o[0], hx0 = px + 92, hy0 = py + 92;
+    ctx.save(); ctx.beginPath(); ctx.roundRect(px + 3, py + 3, pw - 6, 158, 18); ctx.clip();
+    if (a1 > 0) {   // うしろで きんいろの ひかりが ゆっくり まわる
+      ctx.save(); ctx.translate(hx0, hy0); ctx.rotate(T * 0.4); ctx.globalAlpha *= a1;
+      for (let q = 0; q < 12; q++) { ctx.fillStyle = q % 2 ? 'rgba(255,214,90,.20)' : 'rgba(255,240,170,.10)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 260, q * Math.PI / 6, (q + 0.55) * Math.PI / 6); ctx.fill(); }
+      ctx.restore();
+      const g = ctx.createRadialGradient(hx0, hy0, 10, hx0, hy0, 86); g.addColorStop(0, `rgba(255,236,150,${0.55 * a1})`); g.addColorStop(1, 'rgba(255,236,150,0)'); ctx.fillStyle = g; ctx.fillRect(px, py, 200, 160);
+    }
+    ctx.restore();
+    if (a1 > 0) {
+      const sc = a1 * (1 + 0.2 * Math.sin(Math.min(1, (T - T1) / 0.45) * Math.PI));
+      ctx.save(); ctx.translate(hx0, hy0); ctx.scale(sc, sc);
+      if (H3) { H3.render(h1, -0.45, clock, 0); ctx.drawImage(H3.cv, -70, -66, 140, 140); }
+      else { ctx.save(); ctx.translate(0, 8); ctx.scale(2.6, 2.6); drawHorse(h1, 0, 0, -Math.PI / 2, false, clock); ctx.restore(); }
+      ctx.font = '30px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('👑', 34, -62 + Math.sin(T * 2.2) * 2);
+      ctx.restore();
+      ctx.save(); ctx.globalAlpha *= a1; const x = px + 180 + (1 - a1) * 40;
+      ctx.textAlign = 'left'; ctx.fillStyle = '#ffd54a'; ctx.font = `bold 30px ${FONT}`; ctx.fillText('1着', x, py + 62);
+      num(h1, x + 76, py + 62, 17);
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.font = `bold 26px ${FONT}`; ctx.fillText(HORSES[h1].name, x, py + 100, 226);
+      ctx.fillStyle = '#cfd6ea'; ctx.font = `bold 13px ${FONT}`; ctx.fillText(`${race.pop[h1]}番人気・単勝 ${fmtOdds(race.oddsS[h1])}倍`, x, py + 128);
+      let bx = x + 104; if (race.pop[h1] >= N - 1) bx += badge(bx, py + 62, '💣 大穴！', '#e2553d'); if (isMine(h1)) badge(bx, py + 62, '★ あなたの馬', '#ff7fa8');
+      ctx.restore();
+    } else {   // まだ：ためる
+      ctx.textAlign = 'center'; ctx.fillStyle = '#ffe9a8'; ctx.font = `bold 26px ${FONT}`;
+      ctx.fillText(T < T2 ? '' : '1着は ' + '・'.repeat(1 + Math.floor((T - T2) / 0.33) % 3), W / 2, py + 92);
+    }
+    ctx.strokeStyle = 'rgba(242,193,78,.4)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(px + 22, py + 162); ctx.lineTo(px + pw - 22, py + 162); ctx.stroke();
+    // 2ちゃく・3ちゃく（よこから すべりこむ）
+    [[1, T2, '🥈', '#d9dee8'], [2, T3, '🥉', '#e0a574']].forEach(([r, t0, medal, col]) => {
+      const a = ez((T - t0) / 0.35); if (a <= 0) return;
+      const h = o[r], y = py + 186 + (r - 1) * 40, x = px + 26 + (1 - a) * 70;
+      ctx.save(); ctx.globalAlpha *= a;
+      ctx.font = '22px sans-serif'; ctx.textAlign = 'left'; ctx.fillText(medal, x, y + 1);
+      ctx.fillStyle = col; ctx.font = `bold 18px ${FONT}`; ctx.fillText(`${r + 1}着`, x + 32, y + 1);
+      num(h, x + 92, y, 13);
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.font = `bold 18px ${FONT}`; ctx.fillText(HORSES[h].name, x + 114, y + 1, 150);
+      const nw = Math.min(150, ctx.measureText(HORSES[h].name).width);
+      if (isMine(h)) badge(x + 120 + nw, y, '★', '#ff7fa8');
+      ctx.fillStyle = '#aeb8d6'; ctx.font = `bold 13px ${FONT}`; ctx.textAlign = 'right'; ctx.fillText(gapLabel(race.T[h] - race.T[o[r - 1]]), px + pw - 24, y + 1);
+      ctx.restore();
+    });
+    // みだしの リボン
+    ctx.fillStyle = '#b8342c'; ctx.beginPath(); ctx.moveTo(W / 2 - 118, py - 18); ctx.lineTo(W / 2 + 118, py - 18); ctx.lineTo(W / 2 + 106, py); ctx.lineTo(W / 2 + 118, py + 18); ctx.lineTo(W / 2 - 118, py + 18); ctx.lineTo(W / 2 - 106, py); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#e2493f'; ctx.beginPath(); ctx.roundRect(W / 2 - 98, py - 21, 196, 40, 8); ctx.fill(); ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = `bold 20px ${FONT}`; ctx.fillText('🏆 結果発表', W / 2, py);
+    ctx.restore();
   }
 
   function update(dt) {
