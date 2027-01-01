@@ -946,6 +946,7 @@
         if (tier >= 3) [96, 100, 103, 108].forEach((m, k) => { tone(m, end + 1.0 + k * 0.09, 0.5, 'triangle', 0.14, sfx); tone(m - 12, end + 1.0 + k * 0.09, 0.5, 'square', 0.05, sfx); });
       },
       prize() { seq([84, 88, 91, 96, 91, 96, 100], 0.07, 'square', 0.13, 0.2); },
+      pipo() { seq([88, 95], 0.055, 'square', 0.07, 0.06); },   // ロボが しゃべりだす おと
       speak(text) {
         if (!voiceOn || !enabled || !started || !('speechSynthesis' in window)) return;
         try {
@@ -964,7 +965,10 @@
   // じっきょう：じまく（ひらがな）と よみあげ（かんじ まじり）
   let caption = null, resultT = 0, liveKey = '';
   const comm = { first: false, half: false, corner: false, duel: false, goal: false, lead: -1, t: 0 };
-  function say(kana, spoken) { caption = { text: kana, t: 0, life: 3.4 }; comm.t = 0; Snd.speak(spoken || kana); }
+  function say(kana, spoken) { caption = { text: kana, t: 0, life: 3.4 }; comm.t = 0; Snd.pipo(); Snd.speak(spoken || kana); }
+  // おなじ ばめんでも まいかい ちがう いいまわしに する（レースの らんすうは つかわない）
+  function sayP(...opts) { const o = opts[Math.floor(Math.random() * opts.length)]; say(o[0], o[1] || o[0]); }
+  let helloDone = false;   // じっきょうロボの じこしょうかいは 1かい だけ
   const nmK = h => `${h + 1}番 ${HORSES[h].name}`, nmS = h => `${h + 1}番、${HORSES[h].name}`;
 
   // ---- にんじんルーレット：レースちゅうに みぎしたへ でる。みどりで とめると にんじん ----
@@ -1590,16 +1594,35 @@
       ctx.fillStyle = '#fff'; ctx.font = `bold 46px ${FONT}`; ctx.textAlign = 'left'; ctx.fillText(text, cx + 42, 3);
       ctx.restore();
     }
-    if (caption) {
+    if (caption) {   // じっきょうロボの ふきだし：くちが うごき、もじが じゅんに でる
       const a = Math.min(1, caption.t / 0.2, (caption.life - caption.t) / 0.4);
       if (a > 0) {
-        const text = '🎤 ' + caption.text;
+        const text = caption.text, RB = 52;
         let fs = 21; ctx.font = `bold ${fs}px ${FONT}`;
-        while (ctx.measureText(text).width > W - 80 - 2 * hx() && fs > 12) { fs--; ctx.font = `bold ${fs}px ${FONT}`; }
-        const w = ctx.measureText(text).width + 40;
+        while (ctx.measureText(text).width > W - 100 - RB - 2 * hx() && fs > 12) { fs--; ctx.font = `bold ${fs}px ${FONT}`; }
+        const tw = ctx.measureText(text).width, w = tw + 36, x0 = W / 2 - (w + RB) / 2, bx = x0 + RB, cy = H - 40;
+        const talking = caption.t < 0.25 + text.length * 0.075, hot = (phase === 'race' && spurtShown) || phase === 'result';
         ctx.globalAlpha = a;
-        pill(W / 2 - w / 2, H - 62, w, 44, 'rgba(43,42,38,.86)');
-        ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, W / 2, H - 39);
+        // ふきだし
+        ctx.fillStyle = 'rgba(255,255,255,.96)'; ctx.strokeStyle = '#3b4a78'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(bx, cy - 22, w, 44, 16); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(bx + 1.5, cy - 7); ctx.lineTo(bx - 9, cy); ctx.lineTo(bx + 1.5, cy + 7); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(bx + 1, cy - 7); ctx.lineTo(bx - 9, cy); ctx.lineTo(bx + 1, cy + 7); ctx.stroke();
+        const shown = text.slice(0, Math.max(1, Math.floor(caption.t / 0.028)));
+        ctx.fillStyle = '#20284a'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(shown, bx + 18, cy + 1);
+        // ロボの かお
+        const rx = x0 + 20, bob = talking ? Math.sin(clock * 9) * 1.2 : 0, ry = cy + bob, sw = Math.sin(clock * (hot ? 5 : 2.4)) * (hot ? 0.45 : 0.22);
+        ctx.strokeStyle = '#3b4a78'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(rx, ry - 17); ctx.lineTo(rx + Math.sin(sw) * 11, ry - 17 - Math.cos(sw) * 11); ctx.stroke();
+        ctx.fillStyle = hot ? '#ff6b5a' : '#ffd54a'; ctx.beginPath(); ctx.arc(rx + Math.sin(sw) * 11, ry - 17 - Math.cos(sw) * 11, 4, 0, 7); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#8f9bb8'; ctx.beginPath(); ctx.roundRect(rx - 24, ry - 6, 6, 12, 3); ctx.roundRect(rx + 18, ry - 6, 6, 12, 3); ctx.fill();   // みみ
+        ctx.fillStyle = '#dfe6f5'; ctx.beginPath(); ctx.roundRect(rx - 19, ry - 17, 38, 34, 9); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#20284a'; ctx.beginPath(); ctx.roundRect(rx - 14, ry - 12, 28, 15, 5); ctx.fill();                                           // めの まど
+        const er = hot ? 4.6 : 3.4; ctx.fillStyle = hot ? '#ffe27a' : '#6fe3ff';
+        ctx.beginPath(); ctx.arc(rx - 6.5, ry - 4.5, er, 0, 7); ctx.arc(rx + 6.5, ry - 4.5, er, 0, 7); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(rx - 7.6, ry - 5.6, 1.2, 0, 7); ctx.arc(rx + 5.4, ry - 5.6, 1.2, 0, 7); ctx.fill();
+        const mo = talking ? 2 + Math.abs(Math.sin(clock * 11)) * (hot ? 7 : 5) : 2;                                                                   // くち
+        ctx.fillStyle = '#e2493f'; ctx.beginPath(); ctx.roundRect(rx - 7, ry + 6, 14, mo, 2); ctx.fill();
+        ctx.fillStyle = '#ff9aa0'; ctx.beginPath(); ctx.arc(rx - 14, ry + 8, 2.4, 0, 7); ctx.arc(rx + 14, ry + 8, 2.4, 0, 7); ctx.fill();
         ctx.globalAlpha = 1;
       }
     }
@@ -1703,7 +1726,7 @@
     if (phase !== prevPhase) {
       if (phase === 'race') {
         banner = { text: 'スタート！', color: 'rgba(47,125,79,.92)', t: 0, life: 1.6 }; spurtShown = false;
-        Object.assign(comm, { first: false, half: false, corner: false, duel: false, goal: false, late: false, lead: -1 });
+        Object.assign(comm, { first: false, half: false, corner: false, duel: false, goal: false, late: false, lead: -1, mine: false, solo: false, side: false, rush: false, snap: null, snapT: 0 });
         Snd.setMode('race'); Snd.gate(); liveKey = ''; RL.on = false; RL.slow = null; RL.res = null; RL.used = 0;
         if (race.weather.key === 'bubble') say(`泡がいっぱいの中 ${race.dist}m、スタート！`, `泡がいっぱいの中、${race.dist}メートル、スタートしました！`);
         else if (race.weather.key === 'sweets') say(`お菓子が降る中 ${race.dist}m、スタート！`, `お菓子が降る中、${race.dist}メートル、スタートしました！`);
@@ -1715,6 +1738,7 @@
         else if (race.weather.key === 'leaves') say(`葉っぱがまう中 ${race.dist}m、スタート！`, `葉っぱがまう中、${race.dist}メートル、スタートしました！`);
         else if (race.weather.key === 'rain') say(`雨の中 ${race.dist}m、スタート！`, `雨の中、${race.dist}メートル、スタートしました！`);
         else if (race.weather.key === 'snow') say(`雪の中 ${race.dist}m、スタート！`, `雪の中、${race.dist}メートル、スタートしました！`);
+        else if (Math.random() < 0.66) sayP([`さあ ${race.dist}m、ゲートが開いた！`, `さあ、${race.dist}メートル、ゲートが開いた！`], ['いっせいに飛び出した！ 熱い戦いの始まりだ！', 'いっせいに飛び出した！熱い戦いの、始まりだ！']);
         else say(`${race.dist}m、スタートしました！`, `${race.dist}メートル、スタートしました！`);
       }
       if (phase === 'result') { Snd.setMode('result'); resultT = 0; }
@@ -1785,32 +1809,44 @@
           const srt = race.T.slice().sort((x, y) => x - y); race.photo = srt[1] - srt[0] < PHOTO_GAP || !!window.__fp;   // にんじんで タイムが かわるので ここで きめる
           const wn = race.order[0];
           if (race.photo) { banner = { text: '写真判定！', color: 'rgba(43,42,38,.9)', t: 0, life: 2.2 }; say('並んでゴール！ 写真判定！', '並んでゴール！ 写真判定です！'); }
-          else say(`ゴール！ 勝ったのは ${nmK(wn)}！`, `ゴール！ 勝ったのは、${nmS(wn)}！`);
+          else if (race.pop[wn] >= N - 1) sayP([`なんと！ 大穴 ${nmK(wn)}が勝ったー！`, `なんと！大穴、${nmS(wn)}が、勝ったー！`], [`大波乱だー！ ${nmK(wn)}、ゴール！`, `大波乱だー！${nmS(wn)}、ゴール！`]);
+          else if (totalBet() && isMine(wn) && Math.random() < 0.5) say(`ゴーール！ あなたの ${nmK(wn)}、やったー！`, `ゴーール！あなたの、${nmS(wn)}、やったー！`);
+          else sayP([`ゴーール！ 勝ったのは ${nmK(wn)}！`, `ゴーール！勝ったのは、${nmS(wn)}！`], [`ゴール！ ${nmK(wn)}、つき抜けたー！`, `ゴール！${nmS(wn)}、つき抜けたー！`], [`決まったー！ ${nmK(wn)}、1着！`, `決まったー！${nmS(wn)}、1着！`], [`${nmK(wn)}、見事な勝利だー！`, `${nmS(wn)}、見事な勝利だー！`]);
         } else if (comm.goal) {
           // ゴールの あとは しゃべらない
         } else if (lp > race.spurtAt && !spurtShown) {
           spurtShown = true; comm.lead = lead; banner = { text: 'ラストスパート！', color: 'rgba(192,57,43,.92)', t: 0, life: 1.8 };
           Snd.setSpurt();
-          say(`さあ最後の直線！ ${nm} 逃げる！ ${nm2} 迫る！`, `さあ最後の直線！ ${nm}逃げる！ ${nm2}迫る！`);
+          sayP([`さあ最後の直線！ ${nm} 逃げる逃げる！ ${nm2} 猛追だー！`, `さあ最後の直線！${nm}、逃げる逃げる！${nm2}、猛追だー！`],
+            [`直線に入った！ ${nm} ねばる！ ${nm2} 迫る迫る！`, `直線に入った！${nm}、ねばる！${nm2}、迫る迫る！`],
+            [`勝負の直線だ！ 先頭 ${nm}！ 外から ${nm2}！`, `勝負の直線だ！先頭、${nm}！外から、${nm2}！`]);
         } else if (!comm.duel && lp > race.duelAt) {
           comm.duel = true; comm.lead = lead;
-          say(`${nm}か！ ${nm2}か！`, `${nm}か！ ${nm2}か！`);
+          sayP([`${nm}か！ ${nm2}か！ どっちだー！`, `${nm}か！${nm2}か！どっちだー！`], [`${nm}！ ${nm2}！ 大接戦だー！`, `${nm}！${nm2}！大接戦だー！`], [`${nm} ねばれ！ ${nm2} 届くか！`, `${nm}、ねばれ！${nm2}、届くか！`]);
         } else if (race.late >= 0 && !comm.late && raceT > 0.7) {
           comm.late = true;
           say(`${nmK(race.late)} 出遅れた！`, `${nmS(race.late)}、出遅れました！`);
         } else if (!comm.first && raceT > 2.2) {
           comm.first = true; comm.lead = lead;
-          say(`先頭は ${nmK(lead)}！`, `先頭は、${nmS(lead)}！`);
+          sayP([`先頭は ${nmK(lead)}！ いいスタートだ！`, `先頭は、${nmS(lead)}！いいスタートだ！`], [`${nmK(lead)}がハナをうばった！`, `${nmS(lead)}が、ハナをうばった！`], [`まず飛び出したのは ${nmK(lead)}！`, `まず飛び出したのは、${nmS(lead)}！`]);
         } else if (!comm.half && lp > 0.45 && comm.t > 1.4) {
           comm.half = true; comm.lead = lead;
-          say(`後半戦！ 先頭 ${nmK(lead)}、2番手 ${nmK(second)}！`, `レースは後半戦！ 先頭は${nmS(lead)}。2番手に、${nmS(second)}！`);
+          sayP([`後半戦！ 先頭 ${nmK(lead)}、2番手 ${nmK(second)}！`, `レースは後半戦！先頭は${nmS(lead)}。2番手に、${nmS(second)}！`], [`ここから勝負！ ${nm}を ${nm2}が追う！`, `ここからが勝負！${nm}を、${nm2}が追う！`]);
         } else if (!comm.corner && lp > race.cornerAt && lp < race.spurtAt && comm.t > 1.4) {
           comm.corner = true; comm.lead = lead;
-          say('最後のコーナーを回る！', '最後のコーナーを回ります！');
+          sayP(['最後のコーナー！ さあ、どの馬が来る！', '最後のコーナー！さあ、どの馬が来る！'], ['最後のコーナーを回る！ 勝負はここからだ！', '最後のコーナーを回る！勝負は、ここからだ！']);
         } else if (comm.first && lead !== comm.lead && comm.t > 2.4 && lp < race.duelAt) {
           comm.lead = lead;
-          say(`${nmK(lead)}が先頭に立った！`, `${nmS(lead)}が、先頭に立った！`);
+          sayP([`${nmK(lead)}が先頭に立った！`, `${nmS(lead)}が、先頭に立った！`], [`${nmK(lead)}、グングン前へ！`, `${nmS(lead)}、グングン前へ！`], [`かわした！ ${nmK(lead)}が先頭だ！`, `かわした！${nmS(lead)}が、先頭だ！`]);
+        } else if (comm.first && comm.t > 2.4 && lp > 0.2 && lp < race.duelAt) {   // あいまの じっきょう（それぞれ 1レースに 1かい）
+          const gap = dd[lead] - dd[second], rk = ranking();
+          const riser = comm.snap ? rk.slice(1, 3).find(h => comm.snap.indexOf(h) - rk.indexOf(h) >= 2) : undefined;
+          if (!comm.mine && totalBet() && isMine(lead) && !HORSES.every((_, h) => isMine(h))) { comm.mine = true; say(`あなたの ${nmK(lead)}、来た来たー！`, `あなたの、${nmS(lead)}、来た来たー！`); }
+          else if (!comm.rush && riser !== undefined) { comm.rush = true; sayP([`大外から ${nmK(riser)}、すごい脚だ！`, `大外から、${nmS(riser)}、すごい脚だ！`], [`${nmK(riser)}、一気に上がってきた！`, `${nmS(riser)}、一気に上がってきた！`]); }
+          else if (!comm.solo && gap > 80) { comm.solo = true; sayP([`${nmK(lead)}、ひとり旅だ！`, `${nmS(lead)}、ひとり旅だ！`], [`${nmK(lead)}、どんどん引き離す！`, `${nmS(lead)}、どんどん引き離す！`]); }
+          else if (!comm.side && gap < 6) { comm.side = true; say(`${nm}と ${nm2}、ならんだ ならんだ！`, `${nm}と、${nm2}、ならんだ、ならんだ！`); }
         }
+        if (raceT - comm.snapT > 2) { comm.snapT = raceT; comm.snap = ranking(); }   // 2びょう まえの じゅんい（おいあげを みつける）
         pts.forEach((p, i) => {
           if (raceT < race.T[i] && rand() < dt * (race.surface === 'dirt' ? 42 : 22) && dust.length < 320)
             dust.push({ x: p.x - Math.cos(p.a) * 16 + (rand() - 0.5) * 6, y: p.y - Math.sin(p.a) * 16 + (rand() - 0.5) * 6, r: 2 + rand() * 2, life: 1 });
@@ -2680,6 +2716,7 @@
         $('cheerG').style.width = (100 * CH.n / CH_MAX) + '%';
       }
     }   // スマホでも おしやすい おおきな とめる ボタン
+    if (!helloDone && !intro && phase === 'bet') { helloDone = true; say('実況ロボのパカ太郎です！ 今日も熱く実況するよ！', '実況ロボの、パカ太郎です！今日も熱く、実況するよ！'); }
     update(dt);
     draw();
     requestAnimationFrame(tick);
