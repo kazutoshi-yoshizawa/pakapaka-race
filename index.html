@@ -206,6 +206,24 @@
   #clsDlg button, #promo button { font:inherit; font-weight:700; padding:11px 16px; border-radius:12px; border:2px solid var(--line); background:#fff; color:#2b2a26; margin:3px; }
   #clsGo { background:linear-gradient(#ffa63d,#f0701a) !important; color:#fff !important; border-color:#fff !important; box-shadow:0 4px 0 #b34a08; font-size:17px !important; }
   #clsGo:disabled { display:none; }
+  /* しょうかくチャンスの おしらせ（ひかりは ゆっくり まわす。てんめつは させない） */
+  #offer { display:none; position:fixed; inset:0; z-index:72; background:rgba(16,20,48,.8); align-items:center; justify-content:center; padding:10px; overflow:hidden; }
+  #offer.on { display:flex; }
+  #offer .rays { position:absolute; left:50%; top:50%; width:220vmax; height:220vmax; margin:-110vmax 0 0 -110vmax; background:repeating-conic-gradient(rgba(255,214,90,.26) 0 12deg, rgba(255,214,90,0) 12deg 30deg); animation:offerSpin 26s linear infinite; }
+  @keyframes offerSpin { to { transform:rotate(360deg); } }
+  #offer .box { position:relative; background:linear-gradient(#fffdf2,#fff1c2); border:5px solid #f2c14e; border-radius:22px; padding:16px 16px 14px; width:min(430px,100%); max-height:94vh; overflow:auto; text-align:center; box-shadow:0 10px 40px rgba(0,0,0,.5); animation:offerIn .6s cubic-bezier(.2,1.5,.4,1); }
+  @keyframes offerIn { 0% { transform:scale(.3) translateY(60px); opacity:0; } 100% { transform:none; opacity:1; } }
+  #offer .top { font-weight:700; color:#c2410c; font-size:16px; letter-spacing:.05em; }
+  #offerIcon { font-size:84px; line-height:1.15; animation:offerBob 1.6s ease-in-out infinite; }
+  @keyframes offerBob { 0%,100% { transform:translateY(0) rotate(-4deg); } 50% { transform:translateY(-8px) rotate(4deg); } }
+  #offer h2 { margin:0; font-size:30px; color:#b91c1c; text-shadow:0 2px 0 #fff; }
+  #offerLead { margin:6px 0; font-size:17px; font-weight:700; }
+  #offerGot .got { display:inline-block; margin:3px; padding:4px 10px; border-radius:999px; background:#fff; border:2px solid #f2c14e; font-weight:700; font-size:14px; }
+  #offer .rule { margin:8px 0 10px; font-size:13px; color:#5a5240; }
+  #offer button { font:inherit; font-weight:700; border-radius:14px; margin:4px; }
+  #offerGo { display:block; width:100%; margin:0 0 8px !important; padding:14px 10px; font-size:20px !important; color:#fff; background:linear-gradient(#ffa63d,#f0701a); border:3px solid #fff; box-shadow:0 5px 0 #b34a08; animation:clsPulse 1.8s ease-in-out infinite; }
+  #offerGo:active { transform:translateY(3px); box-shadow:0 2px 0 #b34a08; animation:none; }
+  #offerLater { padding:9px 22px; font-size:14px; background:#fff; border:2px solid #cfc8b6; color:#6b6558; }
   #promoIcon { font-size:74px; line-height:1.1; animation:promoPop .7s ease-out; }
   @keyframes promoPop { 0% { transform:scale(.2) rotate(-20deg); opacity:0; } 70% { transform:scale(1.15); opacity:1; } 100% { transform:scale(1); } }
   #promoBody { font-size:15px; margin:8px 0 12px; line-height:1.7; } #promoBody .got { display:inline-block; margin:3px; padding:4px 10px; border-radius:999px; background:#fff6d8; border:2px solid #f2c14e; font-weight:700; }
@@ -311,6 +329,16 @@
   <p id="clsHint"></p>
   <button id="clsGo">⚔️ 挑戦する</button>
   <button id="clsClose">とじる</button>
+</div></div>
+<div id="offer"><div class="rays"></div><div class="box">
+  <div class="top">✨ チャンス到来！ ✨</div>
+  <div id="offerIcon"></div>
+  <h2>昇格チャレンジ！</h2>
+  <p id="offerLead"></p>
+  <div id="offerGot"></div>
+  <p class="rule">昇格レースで、賭けた枚数より多くもどれば合格！</p>
+  <button id="offerGo"></button>
+  <button id="offerLater">あとで</button>
 </div></div>
 <div id="promo"><div class="box">
   <div id="promoIcon"></div>
@@ -818,7 +846,11 @@
     // 10レースごとに ボーナスゲーム。おわったら いつもの ながれ（ほしの たからばこ → つぎの レース）へ
     const goNext = () => { if (stars >= STAR_GOAL) openBonus(); else newRace(); };
     const after = () => { if (raceNo > 0 && raceNo % BONUS_EVERY === 0) BG.start(null, race.order[0], goNext); else goNext(); }, meRace = race;
-    setTimeout(() => { if (meRace.challenge) showPromo(bet > 0 && win > bet, after); else after(); }, win > 0 ? 7000 : 4500);
+    setTimeout(() => {
+      if (meRace.challenge) showPromo(bet > 0 && win > bet, after);
+      else if (offerWait-- <= 0 && canChallenge()) showOffer(after);   // きじゅんに とどいたら、けっかの がめんで その場で さそう
+      else after();
+    }, win > 0 ? 7000 : 4500);
   }
 
   function openBonus() {
@@ -3010,6 +3042,20 @@
     medals -= nx.fee; challengeNext = true; save();
     $('clsDlg').classList.remove('on'); Snd.fan(); newRace();
   };
+  // けっかの がめんで だす 「しょうかくチャンス」。ことわったら 3レースの あいだは ださない（うえの きんの ボタンは のこる）
+  let offerWait = 0, offerDone = null;
+  function showOffer(done) {
+    const nx = CLASSES[cls + 1]; offerDone = done;
+    $('offerIcon').textContent = nx.icon;
+    $('offerLead').textContent = `メダルが ${nx.need}枚をこえた！ ${nx.name}クラスに挑戦できるよ！`;
+    $('offerGot').innerHTML = [...nx.themes.map(themeTag), nx.perk].filter(Boolean).map(x => `<span class="got">${x}</span>`).join('');
+    $('offerGo').textContent = `⚔️ 挑戦する！（参加料 ${nx.fee}枚）`;
+    $('offer').classList.add('on'); Snd.fan(); Snd.prize();
+    say(`昇格チャレンジのチャンス！ ${nx.name}クラスに挑戦だ！`, `昇格チャレンジのチャンス！${nx.name}クラスに、挑戦だ！`);
+  }
+  const closeOffer = () => { $('offer').classList.remove('on'); const f = offerDone; offerDone = null; if (f) f(); };
+  $('offerGo').onclick = () => { const nx = CLASSES[cls + 1]; if (nx && medals >= nx.fee) { medals -= nx.fee; challengeNext = true; save(); renderAll(); } closeOffer(); };
+  $('offerLater').onclick = () => { offerWait = 3; closeOffer(); };
   let promoDone = null;
   function showPromo(pass, done) {
     promoDone = done;
@@ -3030,7 +3076,7 @@
     $('promo').classList.add('on'); renderAll();
   }
   $('promoOk').onclick = () => { $('promo').classList.remove('on'); const f = promoDone; promoDone = null; if (f) f(); };
-  window.__cls = { promo: showPromo, get: () => cls, set: v => { cls = v; saveMore(); renderAll(); }, medals: v => { medals = v; save(); renderAll(); } };
+  window.__cls = { promo: showPromo, offer: showOffer, get: () => cls, set: v => { cls = v; saveMore(); renderAll(); }, medals: v => { medals = v; save(); renderAll(); } };
 
   document.querySelectorAll('.chip').forEach(b => b.onclick = () => { chip = Number(b.dataset.chip); renderAll(); });
   $('go').onclick = startRace;
