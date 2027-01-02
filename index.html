@@ -433,13 +433,14 @@
   ];
   // クラス：メダルを ためて しょうかくチャレンジに かつと 1つ あがり、ぶたいが ふえる（さがる ことは ない）
   const CLASSES = [
-    { name: 'ルーキー',   icon: '🔰', col: '#5fae5a', need: 0,    fee: 0,    themes: ['turf', 'sakura', 'desert'], perk: '' },
-    { name: 'ブロンズ',   icon: '🥉', col: '#c98a54', need: 200,  fee: 50,   themes: ['ice', 'dino'],   perk: '' },
-    { name: 'シルバー',   icon: '🥈', col: '#8f9db2', need: 500,  fee: 100,  themes: ['sea', 'candy'],  perk: '🏅 重賞レース' },
-    { name: 'ゴールド',   icon: '🥇', col: '#e0a800', need: 1000, fee: 200,  themes: ['lava', 'city'],  perk: '🌈 ボーナスのレアが出やすい' },
-    { name: 'グランプリ', icon: '🏆', col: '#d9534f', need: 2000, fee: 400,  themes: ['space'],         perk: '👑 グランプリレース' },
-    { name: 'レジェンド', icon: '👑', col: '#8a5cf0', need: 5000, fee: 1000, themes: [],                perk: '✨ 殿堂入り' },
+    { name: 'ルーキー',   icon: '🔰', col: '#5fae5a', need: 0,    fee: 0,    themes: ['turf'],             perks: ['👥 観客はまばら'] },
+    { name: 'ブロンズ',   icon: '🥉', col: '#c98a54', need: 200,  fee: 50,   themes: ['sakura', 'desert'], perks: ['👥 観客が増える', '🚩 旗と木'] },
+    { name: 'シルバー',   icon: '🥈', col: '#8f9db2', need: 500,  fee: 100,  themes: ['ice', 'dino'],      perks: ['📺 スクリーン登場', '🏅 重賞レース'] },
+    { name: 'ゴールド',   icon: '🥇', col: '#e0a800', need: 1000, fee: 200,  themes: ['sea', 'candy'],     perks: ['📺 大スクリーン', '🌳 造作が全部そろう', '🌈 ボーナスのレアが出やすい'] },
+    { name: 'グランプリ', icon: '🏆', col: '#d9534f', need: 2000, fee: 400,  themes: ['lava', 'city'],     perks: ['👥 満員の観客', '💡 照明塔と🎈風船', '👑 グランプリレース'] },
+    { name: 'レジェンド', icon: '👑', col: '#8a5cf0', need: 5000, fee: 1000, themes: ['space'],            perks: ['✨ 金のゲートと柵', '🏆 金の飾り', '✨ 殿堂入り'] },
   ];
+  const CROWD_KEEP = [0.2, 0.4, 0.6, 0.8, 1, 1];   // クラスごとの かんきゃくの おおさ
   // ぶたい（はいけい）。レースごとに かわる
   const THEMES = [
     { key:'turf',  label:'競馬場',  icon:'🏟️', chance:0.19, bg:'#3d8a44', apron:'#efe9da', turf:'#78c861', dirt:'#c9a26a', infield:'#4c9d49', rail:'#ffffff', stand:['#8c8577', '#d9d3c5'] },
@@ -592,7 +593,7 @@
     const oddsE = p.map((pi, i) => p.map((pj, j) => i === j ? 0 : clampOdds(rr / (pi * pj / (1 - pi)))));
     const oddsP = p.map((pi, i) => clampOdds(rr / (pi + p.reduce((a, pj, j) => j === i ? a : a + pj * pi / (1 - pj), 0))));   // 2着までに はいる
     const Lw = PERIM * dist / LAP_M; // はしる きょり（がめんの なかの ながさ）
-    race = { p, mark, pop, cond, oddsS, oddsE, oddsP, style, dist, weather, surface, theme, gp, grade, challenge: chal, Lw, spurtAt: 1 - 310 / Lw, cornerAt: 1 - 650 / Lw, duelAt: 1 - 110 / Lw, order: null, T: null, cheer: -1, late: -1, photo: false, jp: 0 };
+    race = { p, mark, pop, cond, oddsS, oddsE, oddsP, style, dist, weather, surface, theme, gp, grade, challenge: chal, look: Math.min(5, cls + (chal ? 1 : 0)), Lw, spurtAt: 1 - 310 / Lw, cornerAt: 1 - 650 / Lw, duelAt: 1 - 110 / Lw, order: null, T: null, cheer: -1, late: -1, photo: false, jp: 0 };
     // うまれん（1・2着の くみあわせ）と ワイド（2とうとも 3着まで）の ばいりつ
     const pE = (i, j) => p[i] * p[j] / (1 - p[i]), pw = Array.from({ length: N }, () => Array(N).fill(0));
     for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) for (let z = 0; z < N; z++) {
@@ -1462,7 +1463,9 @@
     // かんきゃくせき
     ctx.fillStyle = th.stand[0]; ctx.fillRect(112, 496, 676, 64);
     ctx.fillStyle = th.stand[1]; ctx.fillRect(118, 500, 664, 56);
-    for (const p of crowd) {
+    const keep2 = CROWD_KEEP[race ? race.look : cls] * 10;
+    for (let k = 0; k < crowd.length; k++) {
+      const p = crowd[k]; if ((k * 7) % 10 >= keep2) continue;
       const up = running ? Math.abs(Math.sin(t * 5 + p.ph)) * 2 : 0;
       ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y - up, 3, 0, 7); ctx.fill();
     }
@@ -2288,6 +2291,7 @@
       pads: g.flatMesh(PADS.flatMap(q => ell(...q))), padA: g.flatMesh(ell(648, 252, 46, 30)), clock: g.flatMesh(ell(645, 338, 36, 22)),
       // きょだい スクリーン（うちがわの まんなか・さいごの ちょくせん より）。えいぞうは 2Dで うえから はる
       vFrame: g.flatMesh([...vq(334, 566, 8, 112, 345), ...vq(364, 374, 0, 8, 345), ...vq(526, 536, 0, 8, 345)]), vScreen: g.flatMesh(vq(340, 560, 12, 108, 345)),
+      vFrameS: g.flatMesh([...vq(380, 520, 6, 72, 345), ...vq(398, 406, 0, 6, 345), ...vq(494, 502, 0, 6, 345)]), vScreenS: g.flatMesh(vq(385, 515, 10, 68, 345)),   // シルバーの ちいさい スクリーン
     };
     const DCOL = {
       turf:  { path: '#e3d3a4', shore: '#e3d3a4', pads: '#6b4f33', padA: null,      stripe: 0.07 },
@@ -2301,16 +2305,34 @@
       sakura: { path: '#efe3cc', shore: '#efe3cc', pads: '#f7c6d6', padA: '#d9cdb4', stripe: 0.07 },
       city:   { path: '#3a4468', shore: '#2c365e', pads: '#2c365e', padA: '#2c365e', stripe: 0.05 },
     };
-    function decoFlats(key, th) {
-      const c = DCOL[key], o = [[D.stripes, mix(g.rgb(th.infield), [1, 1, 1], c.stripe)], [D.path, g.rgb(c.path)], [D.shore, g.rgb(c.shore)], [D.pads, g.rgb(c.pads)]];
-      if (c.padA) o.push([D.padA, g.rgb(c.padA)]);
-      if (key === 'turf') o.push([D.clock, g.rgb('#3f8f49')]);
-      o.push([D.vFrame, [0.2, 0.22, 0.26]], [D.vScreen, [0.05, 0.07, 0.14]]);
+    function decoFlats(key, th) {   // クラスが ひくい うちは すくなく（しばと いけ だけ → みち → かだん → スクリーン）
+      const c = DCOL[key], lv = race.look, o = [[D.stripes, mix(g.rgb(th.infield), [1, 1, 1], c.stripe)], [D.shore, g.rgb(c.shore)]];
+      if (lv >= 1) o.push([D.path, g.rgb(c.path)]);
+      if (lv >= 2) { o.push([D.pads, g.rgb(c.pads)]); if (c.padA) o.push([D.padA, g.rgb(c.padA)]); if (key === 'turf') o.push([D.clock, g.rgb('#3f8f49')]); }
+      if (lv === 2) o.push([D.vFrameS, [0.2, 0.22, 0.26]], [D.vScreenS, [0.05, 0.07, 0.14]]);
+      if (lv >= 3) o.push([D.vFrame, lv >= 5 ? GOLD : [0.2, 0.22, 0.26]], [D.vScreen, [0.05, 0.07, 0.14]]);
       return o;
+    }
+    const GOLD = [1, 0.8, 0.22];
+    const screenBox = () => race.look >= 3 ? [340, 560, 12, 108] : race.look === 2 ? [385, 515, 10, 68] : null;
+    // クラスで ふえる かざり：はた（ブロンズ〜）・しょうめいとう と ふうせん（グランプリ〜）・きんの トロフィー（レジェンド）
+    function extras(lv, t) {
+      const b = g.ball, FL = [[0.93, 0.26, 0.3], [1, 0.85, 0.3], [0.3, 0.6, 0.95], [1, 1, 1], [0.35, 0.75, 0.45]];
+      if (lv >= 1) for (let q = 0; q < 9; q++) {
+        if (lv < 3 && q % 2) continue;
+        const x = CX - HL + q * 47.5, z = CY - R_OUT - 14, w = Math.sin(t * 2.2 + q) * 1.2;
+        b(x, 13, z, 0.8, 13, 0.8, [0.95, 0.95, 0.97], 0.3); b(x + 4.6 + w * 0.4, 22.5 + w * 0.3, z, 4.6, 2.7, 0.6, FL[q % 5], 0.3); b(x, 27, z, 1.3, 1.3, 1.3, lv >= 5 ? GOLD : [0.95, 0.95, 0.97], 0.8);
+      }
+      if (lv >= 4) {
+        for (const x of [140, 450, 760]) { const z = x === 450 ? -42 : -18; b(x, 46, z, 1.7, 46, 1.7, [0.6, 0.63, 0.68], 0.4); b(x, 94, z, 13, 5, 3, [0.28, 0.3, 0.36], 0.3); for (let q = -1; q <= 1; q++) b(x + q * 8, 94, z + 2.6, 3.2, 3.2, 1.5, [1, 0.97, 0.75], 0.95); }
+        [[262, -6], [640, -6], [352, -26], [548, -26]].forEach(([x, z], k) => { for (let q = 0; q < 3; q++) { const y = 52 + q * 7 + Math.sin(t * 0.8 + k + q) * 3, bx = x + (q - 1) * 7 + Math.sin(t * 0.5 + k * 2 + q) * 1.5; b(bx, y, z, 5, 6, 5, FL[(k + q) % 5], 0.7); b(x + (q - 1) * 3.5, y / 2 - 2, z, 0.3, y / 2 - 3, 0.3, [0.9, 0.9, 0.9], 0); } });
+      }
+      if (lv >= 5) for (const x of [300, 600]) { const z = 347; b(x, 4, z, 8, 4, 6, [0.96, 0.96, 0.98], 0.4); b(x, 10, z, 2, 3, 2, GOLD, 0.9); b(x, 19, z, 6.5, 7, 6.5, GOLD, 0.95); b(x - 7.5, 19, z, 2, 3.4, 1.2, GOLD, 0.9); b(x + 7.5, 19, z, 2, 3.4, 1.2, GOLD, 0.9); b(x, 28 + Math.sin(t * 1.5 + x) * 0.8, z, 2.4, 2.4, 2.4, [1, 0.95, 0.6], 0.95); }
     }
     // たっている もの（ぶたいごと）。たかい ものは おくの コースを かくさない ばしょに おく
     function decor(key, t) {
-      const b = g.ball, sn = Math.sin, cs = Math.cos;
+      // ブロンズは ひだりがわ だけ、シルバーは さゆう、ゴールドから ぜんぶ
+      const lv = race.look, b = lv >= 3 ? g.ball : (x, y, z, ...r) => { if (x < 275 || (lv >= 2 && x > 625)) g.ball(x, y, z, ...r); }, sn = Math.sin, cs = Math.cos;
       if (key === 'turf') {
         // き
         [[170, 215, 13], [160, 290, 15], [208, 348, 12], [218, 168, 12], [735, 222, 14], [742, 300, 13], [698, 352, 12], [688, 166, 12]].forEach(([x, z, r]) => {
@@ -2510,11 +2532,13 @@
       g.begin();
       g.flats([[M.ground, g.rgb(th.bg)], [M.standA, g.rgb(th.stand[0])], [M.standB, g.rgb(th.stand[1])], [M.apron, g.rgb(th.apron)], [M.track, surf],
         [M.lanes[0], mix(surf, [1, 1, 1], 0.1)], [M.lanes[1], mix(surf, [1, 1, 1], 0.1)], [M.infield, g.rgb(th.infield)], ...decoFlats(key, th),
-        [M.railO, g.rgb(th.rail)], [M.railI, g.rgb(th.rail)], ...(goalShown() ? [[M.goalW, [1, 1, 1]], [M.goalB, [0.13, 0.13, 0.13]]] : [])]);
+        [M.railO, race.look >= 5 ? GOLD : g.rgb(th.rail)], [M.railI, race.look >= 5 ? GOLD : g.rgb(th.rail)], ...(goalShown() ? [[M.goalW, [1, 1, 1]], [M.goalB, [0.13, 0.13, 0.13]]] : [])]);
       g.balls();
       // まんなかの いけ と かざり
       g.ball(PX, 0.2, PZ, 78, 0.8, 36, g.rgb(POND[key]), 0.5);
+      const lv = race.look;
       flowers.forEach((f, k) => {
+        if (lv < 3 && (lv === 0 || k % (lv === 1 ? 3 : 2))) return;
         if (Math.hypot((f.x - PX) / 84, (f.y - PZ) / 42) < 1 || (f.x > 328 && f.x < 572 && f.y < 349 && f.y > 240)) return;
         const col = key === 'turf' ? g.rgb(f.c) : key === 'space' ? (k % 3 ? [1, 1, 1] : [1, 0.89, 0.48]) : key === 'sea' ? [0.9, 0.98, 1] : key === 'desert' ? [0.8, 0.65, 0.4] : key === 'sakura' ? (k % 2 ? [1, 0.76, 0.84] : [1, 1, 1]) : key === 'city' ? [[1, 0.89, 0.48], [1, 1, 1], [0.5, 0.85, 1]][k % 3] : key === 'ice' ? [1, 1, 1] : key === 'lava' ? [1, 0.55, 0.18] : key === 'dino' ? (k % 2 ? [0.95, 0.85, 0.35] : [0.2, 0.5, 0.25]) : g.rgb(PAL.candy[k % 4]);
         g.ball(f.x, key === 'sea' ? 3 + (t * 10 + k * 13) % 30 : 2, f.y, 2.2, 2.2, 2.2, col, 0.4);
@@ -2522,6 +2546,7 @@
       if (key === 'space') skyStars.forEach((st, k) => { if (k % 2) g.ball(st.x, 1, st.y, st.r * 1.6, 0.6, st.r * 1.6, [1, 1, 1], 0); });
       // まわりの けしき（き・わくせい・サンゴ・キャンディ）
       trees.forEach((tr, k) => {
+        if (lv === 0 ? k % 3 : lv === 1 && k % 3 === 1) return;
         const r = tr.r;
         if (key === 'turf') { g.ball(tr.x, r * 0.5, tr.y, r * 0.22, r * 0.6, r * 0.22, [0.42, 0.29, 0.18], 0); g.ball(tr.x, r * 1.25, tr.y, r, r * 0.95, r, [0.2, 0.47, 0.24], 0.05); g.ball(tr.x - r * 0.2, r * 1.75, tr.y, r * 0.62, r * 0.6, r * 0.62, [0.27, 0.58, 0.31], 0.05); }
         else if (key === 'space') { const c = g.rgb(PAL.space[k % 5]), y = r * 1.6 + Math.sin(t * 0.6 + k) * 3; g.ball(tr.x, y, tr.y, r, r, r, c, 0.4); if (k % 3 === 0) g.ball(tr.x, y, tr.y, r * 1.8, r * 0.07, r * 1.8, [1, 0.94, 0.78], 0.2); }
@@ -2535,13 +2560,14 @@
         else if (key === 'dino') { g.ball(tr.x, r * 1.1, tr.y, r * 0.17, r * 1.15, r * 0.17, [0.5, 0.36, 0.2], 0); for (let q = 0; q < 6; q++) g.ball(tr.x + Math.cos(q * 1.047) * r * 0.7, r * 2.15 - (q % 2) * r * 0.15, tr.y + Math.sin(q * 1.047) * r * 0.45, r * 0.62, r * 0.2, r * 0.34, q % 2 ? [0.2, 0.52, 0.26] : [0.28, 0.62, 0.3], 0.05); }
         else { const c = g.rgb(PAL.candy[k % 4]); g.ball(tr.x, r * 0.6, tr.y, r * 0.1, r * 0.7, r * 0.1, [1, 1, 1], 0.2); g.ball(tr.x, r * 1.6, tr.y, r, r, r * 0.45, c, 0.8); g.ball(tr.x, r * 1.6, tr.y, r * 0.5, r * 0.5, r * 0.5, [1, 1, 1], 0.8); }
       });
-      if (!photo) decor(key, t);
+      if (!photo && lv >= 1) { decor(key, t); extras(lv, t); }
       // かんきゃく
       const hot = running && HORSES.some((_, q) => pos(q) > race.spurtAt);   // さいごの ちょくせんは もりあがる
       const SKIN = [[0.98, 0.84, 0.72], [0.93, 0.76, 0.62], [0.8, 0.6, 0.45], [0.58, 0.41, 0.3]];
       const HAIR = [[0.12, 0.1, 0.09], [0.3, 0.19, 0.1], [0.55, 0.38, 0.18], [0.85, 0.72, 0.4], [0.62, 0.62, 0.64]];
       crowd.forEach((p, k) => {
         if (k % 2) return;
+        if (((k >> 1) * 7) % 10 >= CROWD_KEEP[lv] * 10) return;
         const h = (k * 2654435761 >>> 0), sz = 0.9 + (h % 5) * 0.06, tall = 0.9 + ((h >>> 3) % 5) * 0.06;
         const cheer = hot ? ((h >>> 6) % 4 !== 0) : running && ((h >>> 6) % 5 === 0);            // うでを あげている ひと
         const up = running ? Math.abs(Math.sin(t * (hot ? 7 : 4) + p.ph)) * (cheer ? 2.6 : 0.8) : Math.sin(t * 1.2 + p.ph) * 0.3;
@@ -2563,7 +2589,7 @@
       if (phase === 'bet' || (phase === 'gate' && !gate)) gate = HORSES.map((_, i) => { const p = trackPoint(-race.Lw, laneR(i)); return { x: p.x, y: p.y, a: p.a, w: halfW(i) + 3.2 }; });
       const gs = phase === 'bet' || phase === 'gate' ? 1 : phase === 'race' ? Math.max(0, 1 - Math.max(0, raceT - 1.8) / 1.0) : 0;
       if (gate && gs > 0) {
-        const steel = [0.9, 0.92, 0.95], green = [0.16, 0.5, 0.33], shut = phase === 'bet' || phase === 'gate' || raceT < 0.12;
+        const steel = lv >= 5 ? GOLD : [0.9, 0.92, 0.95], green = [0.16, 0.5, 0.33], shut = phase === 'bet' || phase === 'gate' || raceT < 0.12;
         const beads = (x0, z0, x1, z1, y, n, r, col, gl) => { for (let q = 0; q <= n; q++) g.ball(x0 + (x1 - x0) * q / n, y, z0 + (z1 - z0) * q / n, r, r, r, col, gl); };
         gate.forEach((q, i) => {
           const fx = Math.cos(q.a), fz = Math.sin(q.a), lx = -fz, lz = fx, Ht = 30 * gs, F = 26, B = -24;
@@ -2595,7 +2621,7 @@
       }
       return pts;
     }
-    return { cv: g.cv, render, relay, project: g.project, photoTime };
+    return { cv: g.cv, render, relay, project: g.project, photoTime, screenBox };
   })();
 
   // のうりょくゲージ（みための めやす。かちまけの けいさんには つかわない）
@@ -2759,12 +2785,12 @@
     if (S3 && !(phase === 'bet' && intro && intro.t >= 0)) {
       // 3Dで けしきと うまを えがき、ばんごうや すなけむりは 2Dで かさねる
       // きょだい スクリーンの ちゅうけい えいぞう（2フレームに 1かい とりなおす）
-      const liveOn = phase !== 'bet' && !(phase === 'race' && photoT > 0);
+      const sb = S3.screenBox(), liveOn = !!sb && phase !== 'bet' && !(phase === 'race' && photoT > 0);
       if (liveOn && (liveN++ % 2 === 0)) { S3.relay(clock, running); liveCtx.drawImage(S3.cv, 0, 84, W, 392, 0, 0, 330, 144); liveHas = true; }
       const pts = S3.render(clock, running);
       ctx.drawImage(S3.cv, 0, 0, W, H);
       if (liveOn && liveHas) {
-        const a = S3.project(340, 108, 345), b = S3.project(560, 108, 345), c = S3.project(340, 12, 345), d = S3.project(560, 12, 345);
+        const a = S3.project(sb[0], sb[3], 345), b = S3.project(sb[1], sb[3], 345), c = S3.project(sb[0], sb[2], 345), d = S3.project(sb[1], sb[2], 345);
         if (a.w > 0 && b.w > 0 && c.w > 0 && d.w > 0) {
           const x0 = (a.x + c.x) / 2, x1 = (b.x + d.x) / 2, y0 = (a.y + b.y) / 2, y1 = (c.y + d.y) / 2, hh = y1 - y0;
           if (x1 > 0 && x0 < W && y1 > 0 && y0 < H && hh > 6) {
@@ -3058,7 +3084,7 @@
     const have = medals + (phase === 'bet' ? totalBet() : 0);
     $('clsMap').innerHTML = CLASSES.map((c, k) => {
       const st = k < cls ? 'done' : k === cls ? 'now' : k === cls + 1 ? 'next' : 'lock';
-      const un = [...c.themes.map(themeTag), c.perk].filter(Boolean).join('　');
+      const un = [...c.themes.map(themeTag), ...c.perks].join('　');
       const tag = st === 'now' ? '<span class="tag">🐎 いまここ</span>' : st === 'done' ? '<span class="tag">✓ クリア</span>' : '';
       // きじゅんの まいすうは みぎに 大きく だす
       const need = k === 0 ? '<div class="need"><b class="s">スタート</b></div>' : `<div class="need"><small>基準</small><b>🪙${c.need.toLocaleString()}<i>枚</i></b>${k > cls ? `<small>参加料 ${c.fee}枚</small>` : ''}</div>`;
@@ -3079,7 +3105,7 @@
     const nx = CLASSES[cls + 1]; offerDone = done;
     $('offerIcon').textContent = nx.icon;
     $('offerLead').textContent = `メダルが ${nx.need}枚をこえた！ ${nx.name}クラスに挑戦できるよ！`;
-    $('offerGot').innerHTML = [...nx.themes.map(themeTag), nx.perk].filter(Boolean).map(x => `<span class="got">${x}</span>`).join('');
+    $('offerGot').innerHTML = [...nx.themes.map(themeTag), ...nx.perks].map(x => `<span class="got">${x}</span>`).join('');
     $('offerFee').textContent = `参加料 ${nx.fee}枚`;
     $('offer').classList.add('on'); Snd.fan(); Snd.prize();
     say(`昇格チャレンジのチャンス！ ${nx.name}クラスに挑戦だ！`, `昇格チャレンジのチャンス！${nx.name}クラスに、挑戦だ！`);
@@ -3091,7 +3117,7 @@
     promoDone = done;
     if (pass) {
       cls = Math.min(CLASSES.length - 1, cls + 1); saveMore();
-      const c = CLASSES[cls], got = [...c.themes.map(themeTag), c.perk].filter(Boolean);
+      const c = CLASSES[cls], got = [...c.themes.map(themeTag), ...c.perks];
       $('promoIcon').textContent = c.icon; $('promoTitle').textContent = `${c.name}クラスに昇格！`;
       $('promoBody').innerHTML = (cls === CLASSES.length - 1 ? '最高のクラスに到達！ 殿堂入りおめでとう！<br>' : '新しく解放されたよ！<br>') + got.map(x => `<span class="got">${x}</span>`).join('');
       $('promoOk').textContent = 'やったー！'; Snd.prize(); Snd.fan();
