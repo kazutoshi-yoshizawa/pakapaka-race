@@ -939,11 +939,11 @@
       o.connect(g); g.connect(dest || music); o.start(t); o.stop(t + 0.2);
     }
     const BN_ROOT = [48, 53, 55, 48], BN_MEL = [[72, 76, 79, 76, 84, 0, 79, 0], [77, 81, 84, 81, 89, 0, 84, 0], [79, 83, 86, 83, 91, 0, 86, 83], [84, 0, 79, 76, 72, 0, 84, 0]];
-    // しょうかくレースの きょく：たんちょうの 「しょうぶ！」の テーマ（Am → F → G → E）
+    // しょうかくレースの きょく：「しょうぶ！」の テーマ。たんちょうで はじまり、あかるく ひらける（Am → F → C → G）
     let chal = false;
-    const CL_CH = [[45, 3], [41, 4], [43, 4], [40, 4]];
-    const CL_RACE = [[69, 0, 72, 76, 81, 0, 76, 72], [77, 0, 72, 77, 81, 0, 84, 81], [79, 0, 74, 79, 83, 0, 86, 83], [88, 0, 86, 84, 83, 80, 83, 0]];
-    const CL_BET = [[69, 0, 0, 72, 0, 71, 69, 0], [65, 0, 0, 69, 0, 72, 69, 0], [67, 0, 0, 71, 0, 74, 71, 0], [64, 0, 68, 0, 71, 0, 76, 0]];
+    const CL_CH = [[45, 3], [41, 4], [48, 4], [43, 4]];
+    const CL_RACE = [[69, 0, 72, 76, 81, 0, 76, 72], [77, 0, 72, 77, 81, 0, 84, 81], [79, 0, 76, 79, 84, 0, 88, 84], [86, 0, 83, 86, 91, 0, 86, 83]];
+    const CL_BET = [[69, 0, 0, 72, 0, 71, 69, 0], [65, 0, 0, 69, 0, 72, 69, 0], [67, 0, 0, 72, 0, 76, 72, 0], [67, 0, 71, 0, 74, 0, 79, 0]];
     function schedule() {
       if (!ac || mode === 'result') return;
       if (nextT < ac.currentTime - 0.3) nextT = ac.currentTime + 0.05;
@@ -961,26 +961,26 @@
         step++; nextT += sd;
       }
       while (chal && mode !== 'bonus' && nextT < ac.currentTime + 0.14) {   // おもく：テンポを おとし、ひくい おとを あつく、たかい おとは へらす
-        const race = mode === 'race', sd = 60 / (race ? (spurt ? 176 : 160) : 104) / 4, tr = race && spurt ? 2 : 0;
+        const race = mode === 'race', sd = 60 / (race ? (spurt ? 182 : 166) : 112) / 4, tr = race && spurt ? 2 : 0;
         const bar = Math.floor(step / 16) % 4, s = step % 16, t = nextT, [root, third] = CL_CH[bar];
         if (race) {   // はしる：じひびきの ような ベースと たいこ、ひくい きんかん
           if (s % 4 === 0) { kick(t, 1.1); tone(root - 12 + tr, t, sd * 3.2, 'sine', 0.55); }        // ずしんと くる ひくい おと
           if (s === 4 || s === 12 || (spurt && s >= 14)) noise(t, 0.16, 700, 0.5);                  // ひくめの スネア
-          if (s % 4 === 2) noise(t, 0.03, 6000, 0.08);
+          if (s % 2 === 0) noise(t, 0.03, 7500, s % 4 === 2 ? 0.16 : 0.08);
           if (s % 4 !== 1) tone(root + tr, t, sd * 0.95, 'sawtooth', 0.2);                          // うなる ベース
           if (s % 4 !== 1) tone(root - 12 + tr, t, sd * 0.95, 'triangle', 0.5);
           if (s === 0 || s === 3 || s === 6 || s === 10) [0, 7, 12, 12 + third].forEach(iv => tone(root + iv + tr, t, sd * (s === 6 ? 2.6 : 1.2), 'sawtooth', 0.075));   // ひくい きんかんの わおん
           const m = s % 2 === 0 ? CL_RACE[bar][s / 2] : 0;
-          if (m) { tone(m + tr - 12, t, sd * 1.8, 'sawtooth', 0.11); tone(m + tr - 24, t, sd * 1.8, 'square', 0.09); tone(m + tr, t, sd * 1.2, 'triangle', 0.04); }   // メロディは 1オクターブ ひくく
+          if (m) { tone(m + tr, t, sd * 1.7, 'square', 0.11); tone(m + tr - 12, t, sd * 1.8, 'sawtooth', 0.09); tone(m + tr + 12, t, sd * 1.1, 'triangle', 0.05); }   // メロディは もとの たかさ＋ひくい かさね
           if (s === 14 || s === 15 || (bar === 3 && s >= 12)) { tone(root - 12 + tr, t, sd * 1.1, 'sine', 0.5); noise(t, 0.09, 400, 0.3); }   // ティンパニ
         } else {      // かける あいだ：おもい こどうと、ひくく うなる げん
           if (s === 0 || s === 3) { kick(t, 0.95); tone(root - 12, t, sd * 2.6, 'sine', 0.6); }
           if (s === 8) { noise(t, 0.12, 500, 0.3); tone(root - 12, t, sd * 2, 'sine', 0.35); }
           if (bar === 3 && s >= 12) { noise(t, 0.06, 600, 0.12 + (s - 12) * 0.07); tone(root - 12, t, sd * 0.9, 'sine', 0.3); }   // ティンパニが せりあがる
           if (s % 2 === 0) tone(root + [0, 7, third, 7][(s / 2) % 4], t, sd * 1.3, 'sawtooth', 0.09);
-          if (s === 0) [0, 7, 12].forEach(iv => tone(root - 12 + iv, t, sd * 15, 'sawtooth', 0.05));     // ひくい ドローン
+          if (s === 0) [0, 7, 12, 12 + third].forEach(iv => tone(root - 12 + iv, t, sd * 15, 'sawtooth', 0.035));     // ひくい わおんの どだい
           const m = s % 2 === 0 ? CL_BET[bar][s / 2] : 0;
-          if (m) { tone(m - 12, t, sd * 2.6, 'sawtooth', 0.1); tone(m - 12, t, sd * 2.6, 'triangle', 0.18); }
+          if (m) { tone(m, t, sd * 2.6, 'triangle', 0.2); tone(m - 12, t, sd * 2.6, 'sawtooth', 0.07); tone(m + 12, t, sd * 1.2, 'sine', 0.05); }
         }
         step++; nextT += sd;
       }
