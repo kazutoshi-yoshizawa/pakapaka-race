@@ -177,7 +177,10 @@
   #bgNext { display:none; background:linear-gradient(#ffa63d,#f0701a); color:#fff; border:2px solid #fff; border-radius:14px; padding:12px 26px; font-weight:700; font-size:18px; box-shadow:0 5px 0 #b34a08; }
   #bgNext:active { transform:translateY(3px); box-shadow:0 2px 0 #b34a08; }
   /* ── クラスの道（ぜんたいの ず）と しょうかくの はっぴょう ── */
-  #clsBtn { background:#fff; border-color:#b9b29e; }
+  #clsBtn { background:#fff; border-color:#b9b29e; display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:center; }
+  #clsBtn .cn { color:#2b2a26; font-size:16px; font-weight:700; }
+  #clsBtn .cx { font-size:13px; font-weight:700; color:#6b5a2e; background:#fff3cf; border-radius:999px; padding:2px 9px; white-space:nowrap; }
+  #clsBtn .cx b { font-size:17px; color:#c2410c; margin:0 1px; }
   @keyframes clsPulse { 0%,100% { transform:scale(1); } 50% { transform:scale(1.06); } }
   #clsDlg, #promo { display:none; position:fixed; inset:0; z-index:70; background:rgba(20,24,48,.62); align-items:center; justify-content:center; padding:10px; }
   #clsDlg.on, #promo.on { display:flex; }
@@ -3044,8 +3047,11 @@
   const themeTag = k => { const t = THEMES.find(x => x.key === k); return `${t.icon}${t.label}`; };
   const canChallenge = () => cls < CLASSES.length - 1 && medals + (phase === 'bet' ? totalBet() : 0) >= CLASSES[cls + 1].need;
   function renderCls() {
-    const b = $('clsBtn'), c = CLASSES[cls], t = `${c.icon} ${c.name}`;   // いまの クラスを みせる だけ（おすと クラスの道が ひらく）
-    if (b.textContent !== t) b.textContent = t;
+    // いまの クラスと、つぎの クラスまで あと なんまいか（おすと クラスの道が ひらく）
+    const b = $('clsBtn'), c = CLASSES[cls], nx = CLASSES[cls + 1], have = medals + (phase === 'bet' ? totalBet() : 0);
+    const sub = !nx ? '✨ 殿堂入り' : race && race.challenge ? '⚔️ 昇格チャレンジ中！' : have >= nx.need ? `⚔️ 次のレース後に${nx.name}へ挑戦！` : `${nx.icon}${nx.name}まで あと<b>${(nx.need - have).toLocaleString()}</b>枚`;
+    const t = `<span class="cn">${c.icon} ${c.name}</span><span class="cx">${sub}</span>`;
+    if (b.dataset.t !== t) { b.dataset.t = t; b.innerHTML = t; }
     if ($('clsDlg').classList.contains('on')) renderClsMap();
   }
   function renderClsMap() {
