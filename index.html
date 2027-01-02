@@ -176,6 +176,39 @@
   #bgCv { width:auto; height:auto; max-width:min(96vw, 440px); max-height:calc(100vh - 96px); aspect-ratio:360/540; border-radius:16px; background:#223; touch-action:none; box-shadow:0 8px 30px rgba(0,0,0,.5); }
   #bgNext { display:none; background:linear-gradient(#ffa63d,#f0701a); color:#fff; border:2px solid #fff; border-radius:14px; padding:12px 26px; font-weight:700; font-size:18px; box-shadow:0 5px 0 #b34a08; }
   #bgNext:active { transform:translateY(3px); box-shadow:0 2px 0 #b34a08; }
+  /* ── クラスの道（ぜんたいの ず）と しょうかくの はっぴょう ── */
+  #clsBtn { background:#fff; border-color:#b9b29e; }
+  #clsBtn.can { background:linear-gradient(#ffe27a,#ffc233); border-color:#c98a00; color:#5a3a00; animation:clsPulse 1.8s ease-in-out infinite; }
+  @keyframes clsPulse { 0%,100% { transform:scale(1); } 50% { transform:scale(1.06); } }
+  #clsDlg, #promo { display:none; position:fixed; inset:0; z-index:70; background:rgba(20,24,48,.62); align-items:center; justify-content:center; padding:10px; }
+  #clsDlg.on, #promo.on { display:flex; }
+  #clsDlg .box, #promo .box { background:#fffdf7; border-radius:18px; padding:16px; width:min(460px,100%); max-height:94vh; overflow:auto; text-align:center; }
+  #clsDlg h2, #promo h2 { margin:0 0 4px; font-size:22px; }
+  #clsDlg .sub { margin:0 0 10px; font-size:13px; color:#6b6558; }
+  #clsMap { text-align:left; }
+  .cstep { display:grid; grid-template-columns:54px 1fr; gap:8px; align-items:stretch; }
+  .cstep .rail { position:relative; display:flex; justify-content:center; }
+  .cstep .rail::before { content:''; position:absolute; top:0; bottom:0; width:6px; border-radius:3px; background:#d9d3c5; }
+  .cstep.done .rail::before, .cstep.now .rail::before { background:#f2c14e; }
+  .cstep:first-child .rail::before { top:50%; } .cstep:last-child .rail::before { bottom:50%; }
+  .cstep.now .rail::before { background:linear-gradient(#d9d3c5 50%, #f2c14e 50%); }
+  .cstep .node { position:relative; align-self:center; width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:20px; background:#ece7da; border:3px solid #cfc8b6; filter:grayscale(1); opacity:.75; }
+  .cstep.done .node, .cstep.now .node { filter:none; opacity:1; background:#fff; border-color:var(--c); }
+  .cstep.now .node { width:50px; height:50px; font-size:26px; box-shadow:0 0 0 5px rgba(242,193,78,.45); }
+  .cstep .info { margin:4px 0; padding:8px 10px; border-radius:12px; border:2px solid #e3dccb; background:#faf7ee; }
+  .cstep.now .info { border-color:#f2c14e; background:#fff6d8; }
+  .cstep.next .info { border-style:dashed; border-color:#9fb6e0; background:#f3f7ff; }
+  .cstep .nm { font-weight:700; font-size:16px; } .cstep .nm .tag { display:inline-block; margin-left:6px; padding:1px 8px; border-radius:999px; font-size:12px; color:#fff; background:#e2493f; }
+  .cstep.done .nm .tag { background:#3f8f49; }
+  .cstep .un { font-size:13px; color:#4b4639; margin-top:2px; } .cstep .rq { font-size:12px; color:#6b6558; margin-top:2px; }
+  .cstep .bar { height:10px; border-radius:5px; background:#dfe6f5; margin-top:5px; overflow:hidden; } .cstep .bar i { display:block; height:100%; background:linear-gradient(90deg,#7fb2ff,#4f7fe0); }
+  #clsHint { margin:10px 0 8px; font-size:14px; font-weight:700; }
+  #clsDlg button, #promo button { font:inherit; font-weight:700; padding:11px 16px; border-radius:12px; border:2px solid var(--line); background:#fff; color:#2b2a26; margin:3px; }
+  #clsGo { background:linear-gradient(#ffa63d,#f0701a) !important; color:#fff !important; border-color:#fff !important; box-shadow:0 4px 0 #b34a08; font-size:17px !important; }
+  #clsGo:disabled { display:none; }
+  #promoIcon { font-size:74px; line-height:1.1; animation:promoPop .7s ease-out; }
+  @keyframes promoPop { 0% { transform:scale(.2) rotate(-20deg); opacity:0; } 70% { transform:scale(1.15); opacity:1; } 100% { transform:scale(1); } }
+  #promoBody { font-size:15px; margin:8px 0 12px; line-height:1.7; } #promoBody .got { display:inline-block; margin:3px; padding:4px 10px; border-radius:999px; background:#fff6d8; border:2px solid #f2c14e; font-weight:700; }
 </style>
 </head>
 <body>
@@ -186,6 +219,7 @@
     <div class="pill"><span class="lb">星 </span><span id="stars"></span></div>
     <div class="pill" id="itemsPill" style="display:none">🎒 <span id="items"></span></div>
     <div class="pill">🏆<span class="lb"> ジャックポット</span> <b id="pot">0</b> <span id="jpStreak" style="font-size:13px"></span></div>
+    <button class="tgl" id="clsBtn" aria-label="クラスの道を見る"></button>
     <button class="tgl" id="giftBtn">🎁<span class="lb"> メダルをあげる・もらう</span><span class="ic"> プレゼント</span></button>
     <button class="tgl on" id="sndBtn">🔊 音</button>
     <button class="tgl on" id="voiceBtn">🎤 実況</button>
@@ -270,6 +304,20 @@
   </div>
 </div>
 <div id="bgWrap"><canvas id="bgCv" width="360" height="540" aria-label="ボーナスゲーム"></canvas><button id="bgNext">つぎのレースへ ▶</button></div>
+<div id="clsDlg"><div class="box">
+  <h2>🗺️ クラスの道</h2>
+  <p class="sub">メダルを貯めて昇格チャレンジに勝つと、新しい舞台が増えるよ</p>
+  <div id="clsMap"></div>
+  <p id="clsHint"></p>
+  <button id="clsGo">⚔️ 挑戦する</button>
+  <button id="clsClose">とじる</button>
+</div></div>
+<div id="promo"><div class="box">
+  <div id="promoIcon"></div>
+  <h2 id="promoTitle"></h2>
+  <div id="promoBody"></div>
+  <button id="promoOk">OK</button>
+</div></div>
 <div id="bonus">
   <div class="box">
     <h2>🎁 宝箱チャンス！</h2>
@@ -349,6 +397,15 @@
     { key:'rain',  label:'雨',   icon:'🌧️', chance:0.22, vol:0.50, tip:'雨は荒れやすい！ 人気のない馬にもチャンス。' },
     { key:'snow',  label:'雪',   icon:'❄️', chance:0.08, vol:0.25, tip:'雪は何が起こるかわからない！' },
   ];
+  // クラス：メダルを ためて しょうかくチャレンジに かつと 1つ あがり、ぶたいが ふえる（さがる ことは ない）
+  const CLASSES = [
+    { name: 'ルーキー',   icon: '🔰', col: '#5fae5a', need: 0,    fee: 0,    themes: ['turf', 'sakura', 'desert'], perk: '' },
+    { name: 'ブロンズ',   icon: '🥉', col: '#c98a54', need: 200,  fee: 50,   themes: ['ice', 'dino'],   perk: '' },
+    { name: 'シルバー',   icon: '🥈', col: '#8f9db2', need: 500,  fee: 100,  themes: ['sea', 'candy'],  perk: '🏅 重賞レース' },
+    { name: 'ゴールド',   icon: '🥇', col: '#e0a800', need: 1000, fee: 200,  themes: ['lava', 'city'],  perk: '🌈 ボーナスのレアが出やすい' },
+    { name: 'グランプリ', icon: '🏆', col: '#d9534f', need: 2000, fee: 400,  themes: ['space'],         perk: '👑 グランプリレース' },
+    { name: 'レジェンド', icon: '👑', col: '#8a5cf0', need: 5000, fee: 1000, themes: [],                perk: '✨ 殿堂入り' },
+  ];
   // ぶたい（はいけい）。レースごとに かわる
   const THEMES = [
     { key:'turf',  label:'競馬場',  icon:'🏟️', chance:0.19, bg:'#3d8a44', apron:'#efe9da', turf:'#78c861', dirt:'#c9a26a', infield:'#4c9d49', rail:'#ffffff', stand:['#8c8577', '#d9d3c5'] },
@@ -389,7 +446,7 @@
   const JP_STREAK = 3;   // なんレース つづけて あてると ジャックポットか
   let hitStreak = 0;
   // ---- やりこみ：れんしょう・コースレコード・よそうランク・ミッション ----
-  let streak = {}, records = {}, xp = 0, missions = [], lastBet = null, bond = {}, seen = {}, noLimit = false;
+  let streak = {}, records = {}, xp = 0, missions = [], lastBet = null, bond = {}, seen = {}, noLimit = false, cls = 0, challengeNext = false;
   const hearts = [];   // なでた ときに うかぶ ハート
   const ROUGH = ['rain', 'snow', 'meteor', 'bubble', 'sweets', 'blizzard', 'ember', 'leaves', 'sand', 'petals'];
   const MISSIONS = [
@@ -406,7 +463,8 @@
   ];
   const RANKS = [[0, '見習い'], [3, 'かけだし予想屋'], [8, 'なかなかの予想屋'], [15, '目きき'], [30, '予想の達人'], [60, '伝説の予想屋']];
   try { const e = JSON.parse(localStorage.getItem('pakapaka_more') || '{}'); streak = e.streak || {}; records = e.records || {}; xp = e.xp || 0; hitStreak = e.hitStreak || 0; inv = e.inv || {}; usedGifts = e.usedGifts || []; madeGifts = e.madeGifts || []; bond = e.bond || {}; seen = e.seen || {}; missions = (e.missions || []).filter(id => MISSIONS.some(m => m.id === id)); } catch (e) {}
-  const saveMore = () => { try { localStorage.setItem('pakapaka_more', JSON.stringify({ streak, records, xp, missions, bond, seen, hitStreak, inv, usedGifts: usedGifts.slice(-300), madeGifts: madeGifts.slice(-300) })); } catch (e) {} };
+  try { cls = Math.max(0, Math.min(5, (JSON.parse(localStorage.getItem('pakapaka_more') || '{}').cls) | 0)); } catch (e) {}
+  const saveMore = () => { try { localStorage.setItem('pakapaka_more', JSON.stringify({ cls, streak, records, xp, missions, bond, seen, hitStreak, inv, usedGifts: usedGifts.slice(-300), madeGifts: madeGifts.slice(-300) })); } catch (e) {} };
   { // まえの なまえで のこっている きろく（せいせき・なかよし・であった うま・れんしょう・レコード）を あたらしい なまえへ うつす
     const REN = {'モカ': 'ジャンタルマンタル', 'ソラ': 'ドウデュース', 'ハヤテ': 'ルガル', 'コムギ': 'レモンポップ', 'ルリ': 'イクイノックス', 'ポンズ': 'ウィルソンテソーロ', 'キナコ': 'ママコチャ', 'アズキ': 'フォーエバーヤング', 'ミント': 'ソングライン', 'カカオ': 'ペプチドナイル', 'ユズ': 'サトノレーヴ', 'シラタマ': 'チェルヴィニア', 'ゴマ': 'ウシュバテソーロ', 'マロン': 'タスティエーラ', 'スバル': 'ダノンデサイル', 'ヒナタ': 'マッドクール', 'クルミ': 'テーオーケインズ', 'ツバサ': 'レガレイラ', 'ディープパカット': 'ジャンタルマンタル', 'オグリキャベツ': 'ドウデュース', 'キタサンブランコ': 'ルガル', 'ハイセイコーン': 'レモンポップ', 'オルフェブルブル': 'イクイノックス', 'ハルウラララ': 'ウィルソンテソーロ', 'ナリタプリン': 'ママコチャ', 'ウオッカレー': 'フォーエバーヤング', 'ゴールドチップス': 'ソングライン', 'イクラノックス': 'ペプチドナイル', 'メジロマカロン': 'サトノレーヴ', 'スペシャルオヤツ': 'チェルヴィニア', 'エルコンドルパン': 'ウシュバテソーロ', 'ダイワスカーフ': 'タスティエーラ', 'アーモンドチョコ': 'ダノンデサイル', 'オペラオーレ': 'マッドクール', 'トウカイテイオン': 'テーオーケインズ', 'サイレンスズメ': 'レガレイラ'};
     let moved = false;
@@ -452,7 +510,8 @@
     lastNames = picked.map(h => h.name);
     const cond = HORSES.map(() => { let r = rand(), k = 0; while (k < CONDS.length - 1 && (r -= CONDS[k].chance) > 0) k++; return CONDS[k]; });
     raceNo++;
-    const gp = raceNo % 5 === 0, grade = gp ? 2 : raceNo % 5 === 3 ? 1 : 0;   // 5レースに 1かい グランプリ、その あいだに 1かい じゅうしょう
+    const chal = challengeNext; challengeNext = false;   // しょうかくチャレンジの レースか
+    const gp = !chal && cls >= 4 && raceNo % 5 === 0, grade = chal ? 1 : gp ? 2 : cls >= 2 && raceNo % 5 === 3 ? 1 : 0;   // じゅうしょうは シルバーから、グランプリは グランプリクラスから   // 5レースに 1かい グランプリ、その あいだに 1かい じゅうしょう
     Snd.setGrade(grade);
     const dist = DISTS[Math.floor(rand() * DISTS.length)];
     let wr = rand(), wk = 0; while (wk < WEATHERS.length - 1 && (wr -= WEATHERS[wk].chance) > 0) wk++;
@@ -461,8 +520,11 @@
     try { fw = sessionStorage.getItem('w'); fs = sessionStorage.getItem('s'); ft = sessionStorage.getItem('t'); } catch (e) {}
     let weather = WEATHERS.find(x => x.key === fw) || WEATHERS[wk];
     const surface = fs === 'turf' || fs === 'dirt' ? fs : rand() < 0.35 ? 'dirt' : 'turf';
-    let tr = rand(), tk = 0; while (tk < THEMES.length - 1 && (tr -= THEMES[tk].chance) > 0) tk++;
-    const theme = THEMES.find(x => x.key === ft) || THEMES[tk];   // ためし用：sessionStorage の t（turf / space / sea / candy / ice / lava / dino / desert / sakura / city）
+    // でる ぶたいは、いまの クラスまでに かいほう した もの だけ。チャレンジは つぎの クラスの ぶたいで はしる
+    const open = CLASSES.slice(0, cls + 1).flatMap(c => c.themes), pool = THEMES.filter(x => open.includes(x.key));
+    let tr = rand() * pool.reduce((q, x) => q + x.chance, 0), tk = 0; while (tk < pool.length - 1 && (tr -= pool[tk].chance) > 0) tk++;
+    const nxt = CLASSES[cls + 1], chalTheme = chal && nxt ? THEMES.find(x => x.key === (nxt.themes[0] || 'space')) : null;
+    const theme = THEMES.find(x => x.key === ft) || chalTheme || pool[tk];   // ためし用：sessionStorage の t（turf / space / sea / candy / ice / lava / dino / desert / sakura / city）
     // うちゅうでは あめの かわりに りゅうせいぐん（あれやすさは あめと おなじ）
     if (theme.key === 'space' && weather.key === 'rain') weather = { ...weather, key: 'meteor', label: '流星群', icon: '☄️', tip: '流星群の日は荒れやすい！ 人気のない馬にもチャンス。' };
     // うみの そこでは あわ、おかしの くにでは おかしの あめ
@@ -496,7 +558,7 @@
     const oddsE = p.map((pi, i) => p.map((pj, j) => i === j ? 0 : clampOdds(rr / (pi * pj / (1 - pi)))));
     const oddsP = p.map((pi, i) => clampOdds(rr / (pi + p.reduce((a, pj, j) => j === i ? a : a + pj * pi / (1 - pj), 0))));   // 2着までに はいる
     const Lw = PERIM * dist / LAP_M; // はしる きょり（がめんの なかの ながさ）
-    race = { p, mark, pop, cond, oddsS, oddsE, oddsP, style, dist, weather, surface, theme, gp, grade, Lw, spurtAt: 1 - 310 / Lw, cornerAt: 1 - 650 / Lw, duelAt: 1 - 110 / Lw, order: null, T: null, cheer: -1, late: -1, photo: false, jp: 0 };
+    race = { p, mark, pop, cond, oddsS, oddsE, oddsP, style, dist, weather, surface, theme, gp, grade, challenge: chal, Lw, spurtAt: 1 - 310 / Lw, cornerAt: 1 - 650 / Lw, duelAt: 1 - 110 / Lw, order: null, T: null, cheer: -1, late: -1, photo: false, jp: 0 };
     // うまれん（1・2着の くみあわせ）と ワイド（2とうとも 3着まで）の ばいりつ
     const pE = (i, j) => p[i] * p[j] / (1 - p[i]), pw = Array.from({ length: N }, () => Array(N).fill(0));
     for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) for (let z = 0; z < N; z++) {
@@ -517,7 +579,7 @@
     else {
       const dtip = dist === 1000 ? '短いレースは小さい「逃げ」が有利。' : dist === 2100 ? '長いレースは太い「追い込み」が有利。' : '';
       const stip = surface === 'dirt' ? 'ダートは前に行く「逃げ」「先行」が有利。' : '';
-      setMsg(`第${raceNo}レース${gp ? '【👑グランプリ・配当1.2倍】' : grade === 1 ? '【🏅重賞レース】' : ''}：場所は ${theme.icon}${theme.label}、${surface === 'dirt' ? 'ダート' : '芝'}${dist}m、天気は ${weather.icon}${weather.label}。${weather.tip}${dtip}${stip}${tipster}`);
+      setMsg(`第${raceNo}レース${chal ? '【⚔️昇格チャレンジ：賭けた枚数より多くもどれば合格！】' : gp ? '【👑グランプリ・配当1.2倍】' : grade === 1 ? '【🏅重賞レース】' : ''}：場所は ${theme.icon}${theme.label}、${surface === 'dirt' ? 'ダート' : '芝'}${dist}m、天気は ${weather.icon}${weather.label}。${weather.tip}${dtip}${stip}${tipster}`);
     }
     HORSES.forEach(h => { seen[h.name] = true; }); saveMore();
     intro = { t: -2.2, idx: -1 };   // さいしょの じっきょうの あとに しょうかいを はじめる
@@ -539,6 +601,7 @@
   }
 
   function renderAll() {
+    renderCls();
     $('medals').textContent = medals;
     $('stars').textContent = '★'.repeat(stars) + '☆'.repeat(Math.max(0, STAR_GOAL - stars));
     const dis = phase !== 'bet';
@@ -754,7 +817,8 @@
     save(); setMsg(text); renderAll();
     // 10レースごとに ボーナスゲーム。おわったら いつもの ながれ（ほしの たからばこ → つぎの レース）へ
     const goNext = () => { if (stars >= STAR_GOAL) openBonus(); else newRace(); };
-    setTimeout(() => { if (raceNo > 0 && raceNo % BONUS_EVERY === 0) BG.start(null, race.order[0], goNext); else goNext(); }, win > 0 ? 7000 : 4500);
+    const after = () => { if (raceNo > 0 && raceNo % BONUS_EVERY === 0) BG.start(null, race.order[0], goNext); else goNext(); }, meRace = race;
+    setTimeout(() => { if (meRace.challenge) showPromo(bet > 0 && win > bet, after); else after(); }, win > 0 ? 7000 : 4500);
   }
 
   function openBonus() {
@@ -1535,7 +1599,7 @@
     if (phase !== 'result') {
       pill(470, 12, 262, 36, race.gp ? 'rgba(255,224,130,.95)' : 'rgba(255,253,247,.9)');
       ctx.fillStyle = '#2b2a26'; ctx.font = `bold 16px ${FONT}`; ctx.textAlign = 'center';
-      const btxt = `${race.gp ? '👑 ' : race.grade === 1 ? '🏅 ' : ''}${race.theme.icon}${race.weather.icon} ${race.weather.label}・${race.surface === 'dirt' ? 'ダート' : '芝'}${race.dist}m`;
+      const btxt = `${race.challenge ? '⚔️ ' : race.gp ? '👑 ' : race.grade === 1 ? '🏅 ' : ''}${race.theme.icon}${race.weather.icon} ${race.weather.label}・${race.surface === 'dirt' ? 'ダート' : '芝'}${race.dist}m`;
       for (let fz = 16; fz > 10 && ctx.measureText(btxt).width > 242; fz--) ctx.font = `bold ${fz - 1}px ${FONT}`;   // ながい ときは もじを ちいさく
       ctx.fillText(btxt, 601, 31);
     }
@@ -1802,7 +1866,8 @@
         for (let i = 0; i < N; i++) { lat[i] = gateLat(i); latV[i] = 0; }
         const hot = race.cond.findIndex(c => c === CONDS[0]);
         Snd.setGrade(race.grade); if (race.grade) Snd.fanfare(race.grade);
-        if (race.gp) say('次はグランプリ！ 配当が1.2倍！', '次はグランプリレース！ 配当が1.2倍です！');
+        if (race.challenge) say('昇格チャレンジ！ 賭けた枚数より多くもどれば合格だ！', '昇格チャレンジ！賭けた枚数より、多くもどれば、合格だ！');
+        else if (race.gp) say('次はグランプリ！ 配当が1.2倍！', '次はグランプリレース！ 配当が1.2倍です！');
         else if (race.grade === 1) say('次は重賞レース！', '次は、重賞レースです！');
         else if (hot >= 0) say(`次のレース！ ${nmK(hot)}が絶好調！`, `次のレースです！ ${nmS(hot)}が、絶好調！`);
         else say('次のレース！ どの馬が勝つかな？', '次のレースです！ どの馬が勝つかな？');
@@ -2783,7 +2848,7 @@
     const BAD = { rock: 1, mud: 0.6 };   // あたると うごけなく なる びょうすう
     let st = null, raf = 0, last = 0;
     const keys = {};
-    const pick = () => { const r = rand(); return r < 0.05 ? 'rainbow' : r < 0.30 ? 'chest' : 'carrot'; };
+    const pick = () => { const r = rand(), up = cls >= 3; return r < (up ? 0.10 : 0.05) ? 'rainbow' : r < (up ? 0.45 : 0.30) ? 'chest' : 'carrot'; };   // ゴールドから レアが でやすい
     function start(type, horse, onDone) {
       type = TYPES[type] ? type : pick();
       st = { type, T: TYPES[type], horse, onDone, ph: 'draw', t: 0, hx: BW / 2, tx: null, dir: 1, items: [], pops: [], got: 0, spawn: 0.3, combo: 0, stun: 0, big: false, shown: 0 };
@@ -2909,6 +2974,63 @@
     return { start, state: () => st && { ph: st.ph, t: st.t, got: st.got, type: st.type, hx: st.hx, items: st.items.map(q => ({ x: q.x, y: q.y, kind: q.kind })) }, aim: x => { if (st) st.tx = x; } };
   })();
   window.__bg = BG;
+
+  // ---- クラスの道：いまの いち・つぎの もくひょう・ちょうせん ----
+  const themeTag = k => { const t = THEMES.find(x => x.key === k); return `${t.icon}${t.label}`; };
+  const canChallenge = () => cls < CLASSES.length - 1 && medals + (phase === 'bet' ? totalBet() : 0) >= CLASSES[cls + 1].need;
+  function renderCls() {
+    const b = $('clsBtn'), c = CLASSES[cls], can = canChallenge();
+    const t = can ? `⚔️ ${CLASSES[cls + 1].name}に挑戦！` : `${c.icon} ${c.name}`;
+    if (b.textContent !== t) b.textContent = t;
+    b.classList.toggle('can', can);
+    if ($('clsDlg').classList.contains('on')) renderClsMap();
+  }
+  function renderClsMap() {
+    const have = medals + (phase === 'bet' ? totalBet() : 0);
+    $('clsMap').innerHTML = CLASSES.map((c, k) => {
+      const st = k < cls ? 'done' : k === cls ? 'now' : k === cls + 1 ? 'next' : 'lock';
+      const un = [...c.themes.map(themeTag), c.perk].filter(Boolean).join('　');
+      const tag = st === 'now' ? '<span class="tag">🐎 いまここ</span>' : st === 'done' ? '<span class="tag">✓ クリア</span>' : '';
+      const rq = k > cls ? `<div class="rq">手持ち ${c.need}枚で挑戦できる（参加料 ${c.fee}枚）</div>` : '';
+      const bar = st === 'next' ? `<div class="bar"><i style="width:${Math.min(100, Math.round(100 * have / c.need))}%"></i></div><div class="rq">いま ${have}枚 ／ ${c.need}枚</div>` : '';
+      return `<div class="cstep ${st}" style="--c:${c.col}"><div class="rail"><div class="node">${st === 'lock' ? '🔒' : c.icon}</div></div><div class="info"><div class="nm">${c.name}${tag}</div><div class="un">${k === 0 ? '' : '解放：'}${un}</div>${rq}${bar}</div></div>`;
+    }).reverse().join('');
+    const nx = CLASSES[cls + 1], go = $('clsGo');
+    if (!nx) { $('clsHint').textContent = '👑 殿堂入り！ 最高のクラスまで来たよ！'; go.disabled = true; }
+    else if (race && race.challenge) { $('clsHint').textContent = '⚔️ いま昇格チャレンジ中！ 賭けた枚数より多くもどれば合格！'; go.disabled = true; }
+    else if (have < nx.need) { $('clsHint').textContent = `${nx.icon} ${nx.name}への挑戦まで あと ${nx.need - have}枚！`; go.disabled = true; }
+    else if (phase !== 'bet') { $('clsHint').textContent = 'レースが終わったら挑戦できるよ'; go.disabled = true; }
+    else { $('clsHint').textContent = 'ルール：昇格レースで、賭けた枚数より多くもどれば合格！'; go.disabled = false; go.textContent = `⚔️ ${nx.name}に挑戦する（参加料 ${nx.fee}枚）`; }
+  }
+  $('clsBtn').onclick = () => { $('clsDlg').classList.add('on'); renderClsMap(); const n = $('clsMap').querySelector('.now'); if (n) n.scrollIntoView({ block: 'center' }); };
+  $('clsClose').onclick = () => $('clsDlg').classList.remove('on');
+  $('clsGo').onclick = () => {
+    const nx = CLASSES[cls + 1]; if (!nx || phase !== 'bet' || !canChallenge() || (race && race.challenge)) return;
+    medals += totalBet();            // いま かけている ぶんは もどす（レースを つくりなおす ため）
+    medals -= nx.fee; challengeNext = true; save();
+    $('clsDlg').classList.remove('on'); Snd.fan(); newRace();
+  };
+  let promoDone = null;
+  function showPromo(pass, done) {
+    promoDone = done;
+    if (pass) {
+      cls = Math.min(CLASSES.length - 1, cls + 1); saveMore();
+      const c = CLASSES[cls], got = [...c.themes.map(themeTag), c.perk].filter(Boolean);
+      $('promoIcon').textContent = c.icon; $('promoTitle').textContent = `${c.name}クラスに昇格！`;
+      $('promoBody').innerHTML = (cls === CLASSES.length - 1 ? '最高のクラスに到達！ 殿堂入りおめでとう！<br>' : '新しく解放されたよ！<br>') + got.map(x => `<span class="got">${x}</span>`).join('');
+      $('promoOk').textContent = 'やったー！'; Snd.prize(); Snd.fan();
+      say(`おめでとう！ ${c.name}クラスに昇格だ！`, `おめでとう！${c.name}クラスに、昇格だ！`);
+    } else {
+      const nx = CLASSES[cls + 1];
+      $('promoIcon').textContent = '💦'; $('promoTitle').textContent = '昇格ならず…';
+      $('promoBody').innerHTML = `賭けた枚数より多くもどれば合格だったよ。<br>メダルを ${nx.need}枚まで貯めて、また挑戦しよう！`;
+      $('promoOk').textContent = '次のレースへ';
+      say('おしい！ また挑戦しよう！', 'おしい！また、挑戦しよう！');
+    }
+    $('promo').classList.add('on'); renderAll();
+  }
+  $('promoOk').onclick = () => { $('promo').classList.remove('on'); const f = promoDone; promoDone = null; if (f) f(); };
+  window.__cls = { promo: showPromo, get: () => cls, set: v => { cls = v; saveMore(); renderAll(); }, medals: v => { medals = v; save(); renderAll(); } };
 
   document.querySelectorAll('.chip').forEach(b => b.onclick = () => { chip = Number(b.dataset.chip); renderAll(); });
   $('go').onclick = startRace;
