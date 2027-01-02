@@ -178,7 +178,6 @@
   #bgNext:active { transform:translateY(3px); box-shadow:0 2px 0 #b34a08; }
   /* ── クラスの道（ぜんたいの ず）と しょうかくの はっぴょう ── */
   #clsBtn { background:#fff; border-color:#b9b29e; }
-  #clsBtn.can { background:linear-gradient(#ffe27a,#ffc233); border-color:#c98a00; color:#5a3a00; animation:clsPulse 1.8s ease-in-out infinite; }
   @keyframes clsPulse { 0%,100% { transform:scale(1); } 50% { transform:scale(1.06); } }
   #clsDlg, #promo { display:none; position:fixed; inset:0; z-index:70; background:rgba(20,24,48,.62); align-items:center; justify-content:center; padding:10px; }
   #clsDlg.on, #promo.on { display:flex; }
@@ -3010,10 +3009,8 @@
   const themeTag = k => { const t = THEMES.find(x => x.key === k); return `${t.icon}${t.label}`; };
   const canChallenge = () => cls < CLASSES.length - 1 && medals + (phase === 'bet' ? totalBet() : 0) >= CLASSES[cls + 1].need;
   function renderCls() {
-    const b = $('clsBtn'), c = CLASSES[cls], can = canChallenge();
-    const t = can ? `⚔️ ${CLASSES[cls + 1].name}に挑戦！` : `${c.icon} ${c.name}`;
+    const b = $('clsBtn'), c = CLASSES[cls], t = `${c.icon} ${c.name}`;   // いまの クラスを みせる だけ（おすと クラスの道が ひらく）
     if (b.textContent !== t) b.textContent = t;
-    b.classList.toggle('can', can);
     if ($('clsDlg').classList.contains('on')) renderClsMap();
   }
   function renderClsMap() {
