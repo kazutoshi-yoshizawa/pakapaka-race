@@ -543,7 +543,7 @@
     raceNo++;
     const chal = challengeNext; challengeNext = false;   // しょうかくチャレンジの レースか
     const gp = !chal && cls >= 4 && raceNo % 5 === 0, grade = chal ? 1 : gp ? 2 : cls >= 2 && raceNo % 5 === 3 ? 1 : 0;   // じゅうしょうは シルバーから、グランプリは グランプリクラスから   // 5レースに 1かい グランプリ、その あいだに 1かい じゅうしょう
-    Snd.setGrade(grade);
+    Snd.setGrade(grade); Snd.setChal(chal);
     const dist = DISTS[Math.floor(rand() * DISTS.length)];
     let wr = rand(), wk = 0; while (wk < WEATHERS.length - 1 && (wr -= WEATHERS[wk].chance) > 0) wk++;
     // ためし用：sessionStorage の w（sun / cloud / rain / snow）と s（turf / dirt）で きめられる
@@ -939,6 +939,11 @@
       o.connect(g); g.connect(dest || music); o.start(t); o.stop(t + 0.2);
     }
     const BN_ROOT = [48, 53, 55, 48], BN_MEL = [[72, 76, 79, 76, 84, 0, 79, 0], [77, 81, 84, 81, 89, 0, 84, 0], [79, 83, 86, 83, 91, 0, 86, 83], [84, 0, 79, 76, 72, 0, 84, 0]];
+    // しょうかくレースの きょく：たんちょうの 「しょうぶ！」の テーマ（Am → F → G → E）
+    let chal = false;
+    const CL_CH = [[45, 3], [41, 4], [43, 4], [40, 4]];
+    const CL_RACE = [[69, 0, 72, 76, 81, 0, 76, 72], [77, 0, 72, 77, 81, 0, 84, 81], [79, 0, 74, 79, 83, 0, 86, 83], [88, 0, 86, 84, 83, 80, 83, 0]];
+    const CL_BET = [[69, 0, 0, 72, 0, 71, 69, 0], [65, 0, 0, 69, 0, 72, 69, 0], [67, 0, 0, 71, 0, 74, 71, 0], [64, 0, 68, 0, 71, 0, 76, 0]];
     function schedule() {
       if (!ac || mode === 'result') return;
       if (nextT < ac.currentTime - 0.3) nextT = ac.currentTime + 0.05;
@@ -955,7 +960,31 @@
         if (s % 4 === 3) tone(root + 24 + [0, 4, 7, 12][(step >> 2) % 4], t, sd * 0.6, 'sine', 0.07);   // きらきら
         step++; nextT += sd;
       }
-      while (mode !== 'bonus' && nextT < ac.currentTime + 0.14) {
+      while (chal && mode !== 'bonus' && nextT < ac.currentTime + 0.14) {
+        const race = mode === 'race', sd = 60 / (race ? (spurt ? 194 : 178) : 128) / 4, tr = race && spurt ? 2 : 0;
+        const bar = Math.floor(step / 16) % 4, s = step % 16, t = nextT, [root, third] = CL_CH[bar];
+        if (race) {   // はしる：かけぬける ベースと、きんかんの 「ジャッ・ジャッ・ジャッ」
+          if (s % 4 === 0) kick(t, 0.95);
+          if (s === 4 || s === 12 || (spurt && s >= 14)) noise(t, 0.12, 1500, 0.5);
+          noise(t, 0.03, 8000, s % 2 === 0 ? 0.16 : 0.07);
+          if (s % 4 !== 1) tone(root + tr, t, sd * 0.9, 'triangle', 0.55);
+          if (s % 4 === 0) tone(root - 12 + tr, t, sd * 1.6, 'square', 0.1);
+          if (s === 0 || s === 3 || s === 6 || s === 10) [0, third, 7, 12].forEach(iv => tone(root + 12 + iv + tr, t, sd * (s === 6 ? 2.4 : 1.1), 'sawtooth', 0.06));
+          const m = s % 2 === 0 ? CL_RACE[bar][s / 2] : 0;
+          if (m) { tone(m + tr, t, sd * 1.7, 'square', 0.12); tone(m + tr - 12, t, sd * 1.7, 'sawtooth', 0.07); tone(m + tr + 12, t, sd * 1.1, 'triangle', 0.05); }
+          if (bar === 3 && s >= 12) { tone(root - 12 + tr, t, sd * 0.9, 'sine', 0.4); noise(t, 0.08, 2500, 0.25); }   // 4しょうせつめの おわりに ティンパニ
+        } else {      // かける あいだ：どきどきする こどうと、ひくい げんの きざみ
+          if (s === 0 || s === 3) { kick(t, 0.7); tone(root - 12, t, sd * 2, 'sine', 0.4); }
+          if (s === 8) noise(t, 0.06, 2000, 0.22);
+          if (bar === 3 && s >= 12) noise(t, 0.05, 2500, 0.1 + (s - 12) * 0.06);   // こだいこが せりあがる
+          if (s % 2 === 0) tone(root + 12 + [0, 7, third, 7][(s / 2) % 4], t, sd * 1.2, 'triangle', 0.16);
+          if (s === 0) [0, third, 7].forEach(iv => tone(root + 12 + iv, t, sd * 10, 'sawtooth', 0.03));
+          const m = s % 2 === 0 ? CL_BET[bar][s / 2] : 0;
+          if (m) { tone(m, t, sd * 2.4, 'sawtooth', 0.08); tone(m, t, sd * 2.4, 'triangle', 0.16); }
+        }
+        step++; nextT += sd;
+      }
+      while (!chal && mode !== 'bonus' && nextT < ac.currentTime + 0.14) {
         const race = mode === 'race', G = grade, bpm = race ? (spurt ? 186 : 168) + G * 6 : 112 + G * 8, sd = 60 / bpm / 4, tr = (race && spurt ? 2 : 0) + [0, 2, 5][G];   // かくが たかいほど はやく、ちょうも たかく
         const bar = Math.floor(step / 16) % (race ? 8 : 4), s = step % 16, t = nextT;
         const [root, minor] = (race ? CH_RACE : CH_BET)[bar % 4], third = minor ? 3 : 4;
@@ -1022,6 +1051,7 @@
       },
       bonus() { seq([79, 84, 88, 91, 96], 0.07, 'triangle', 0.18, 0.25); },
       setGrade(g) { grade = g; },
+      setChal(b) { b = !!b; if (b !== chal) { chal = b; step = 0; } },   // しょうかくレースの きょくに きりかえる
       fanfareGP(g) {   // グランプリの スタートまえの ファンファーレ（このゲームの ために つくった ふし）。きんかん＋ティンパニ
         if (!ac) return; const t0 = ac.currentTime + 0.25, b = 0.2;
         if (g === 1) {   // じゅうしょう：みじかめで かるい ふし（やく 4びょう）
@@ -1063,7 +1093,7 @@
       },
       toggleSound() { enabled = !enabled; if (ac) master.gain.setTargetAtTime(enabled ? 1 : 0, ac.currentTime, 0.05); if (!enabled && 'speechSynthesis' in window) speechSynthesis.cancel(); return enabled; },
       toggleVoice() { voiceOn = !voiceOn; if (!voiceOn && 'speechSynthesis' in window) speechSynthesis.cancel(); return voiceOn; },
-      state: () => ({ grade, cheer: ac ? +crowdGain.gain.value.toFixed(3) : 0, started, ctx: ac ? ac.state : 'none', mode, spurt, step, voice: jaVoice ? jaVoice.name : null }),
+      state: () => ({ chal, grade, cheer: ac ? +crowdGain.gain.value.toFixed(3) : 0, started, ctx: ac ? ac.state : 'none', mode, spurt, step, voice: jaVoice ? jaVoice.name : null }),
     };
   })();
 
@@ -1900,7 +1930,7 @@
         confetti = []; coins = []; dust.length = 0; Snd.setMode('bet');
         for (let i = 0; i < N; i++) { lat[i] = gateLat(i); latV[i] = 0; }
         const hot = race.cond.findIndex(c => c === CONDS[0]);
-        Snd.setGrade(race.grade); if (race.grade) Snd.fanfare(race.grade);
+        Snd.setGrade(race.grade); Snd.setChal(race.challenge); if (race.grade) Snd.fanfare(race.grade);
         if (race.challenge) say('昇格チャレンジ！ 賭けた枚数より多くもどれば合格だ！', '昇格チャレンジ！賭けた枚数より、多くもどれば、合格だ！');
         else if (race.gp) say('次はグランプリ！ 配当が1.2倍！', '次はグランプリレース！ 配当が1.2倍です！');
         else if (race.grade === 1) say('次は重賞レース！', '次は、重賞レースです！');
