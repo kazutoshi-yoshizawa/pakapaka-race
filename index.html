@@ -201,6 +201,14 @@
   .cstep.done .nm .tag { background:#3f8f49; }
   .cstep .un { font-size:13px; color:#4b4639; margin-top:2px; } .cstep .rq { font-size:12px; color:#6b6558; margin-top:2px; }
   .cstep .bar { height:10px; border-radius:5px; background:#dfe6f5; margin-top:5px; overflow:hidden; } .cstep .bar i { display:block; height:100%; background:linear-gradient(90deg,#7fb2ff,#4f7fe0); }
+  .cstep .top { display:flex; align-items:center; gap:8px; } .cstep .top .l { flex:1; min-width:0; }
+  .cstep .need { flex:none; min-width:92px; text-align:center; padding:4px 8px; border-radius:12px; background:#fff; border:2px solid #e3c25a; line-height:1.15; }
+  .cstep .need small { display:block; font-size:11px; color:#7a705c; font-weight:700; }
+  .cstep .need b { display:block; font-size:24px; color:#b45309; white-space:nowrap; } .cstep .need b i { font-style:normal; font-size:13px; margin-left:1px; }
+  .cstep .need b.s { font-size:15px; color:#3f8f49; padding:6px 0; }
+  .cstep.next .need { background:#fff6d8; border-color:#f2a100; border-width:3px; } .cstep.next .need b { font-size:28px; color:#c2410c; }
+  .cstep.done .need, .cstep.now .need { border-color:#cfc8b6; } .cstep.done .need b, .cstep.now .need b { font-size:18px; color:#8a826e; }
+  .cstep .prog { font-size:14px; margin-top:4px; font-weight:700; color:#33415c; } .cstep .prog b { font-size:17px; } .cstep .prog .left { font-size:21px; color:#c2410c; }
   #clsHint { margin:10px 0 8px; font-size:14px; font-weight:700; }
   #clsDlg button, #promo button { font:inherit; font-weight:700; padding:11px 16px; border-radius:12px; border:2px solid var(--line); background:#fff; color:#2b2a26; margin:3px; }
   #clsGo { background:linear-gradient(#ffa63d,#f0701a) !important; color:#fff !important; border-color:#fff !important; box-shadow:0 4px 0 #b34a08; font-size:17px !important; }
@@ -3019,9 +3027,10 @@
       const st = k < cls ? 'done' : k === cls ? 'now' : k === cls + 1 ? 'next' : 'lock';
       const un = [...c.themes.map(themeTag), c.perk].filter(Boolean).join('　');
       const tag = st === 'now' ? '<span class="tag">🐎 いまここ</span>' : st === 'done' ? '<span class="tag">✓ クリア</span>' : '';
-      const rq = k > cls ? `<div class="rq">手持ち ${c.need}枚で挑戦できる（参加料 ${c.fee}枚）</div>` : '';
-      const bar = st === 'next' ? `<div class="bar"><i style="width:${Math.min(100, Math.round(100 * have / c.need))}%"></i></div><div class="rq">いま ${have}枚 ／ ${c.need}枚</div>` : '';
-      return `<div class="cstep ${st}" style="--c:${c.col}"><div class="rail"><div class="node">${st === 'lock' ? '🔒' : c.icon}</div></div><div class="info"><div class="nm">${c.name}${tag}</div><div class="un">${k === 0 ? '' : '解放：'}${un}</div>${rq}${bar}</div></div>`;
+      // きじゅんの まいすうは みぎに 大きく だす
+      const need = k === 0 ? '<div class="need"><b class="s">スタート</b></div>' : `<div class="need"><small>基準</small><b>🪙${c.need.toLocaleString()}<i>枚</i></b>${k > cls ? `<small>参加料 ${c.fee}枚</small>` : ''}</div>`;
+      const bar = st === 'next' ? `<div class="bar"><i style="width:${Math.min(100, Math.round(100 * have / c.need))}%"></i></div><div class="prog">いま <b>${have.toLocaleString()}</b>枚${have < c.need ? `　→　あと <b class="left">${(c.need - have).toLocaleString()}</b>枚！` : '　基準クリア！'}</div>` : '';
+      return `<div class="cstep ${st}" style="--c:${c.col}"><div class="rail"><div class="node">${st === 'lock' ? '🔒' : c.icon}</div></div><div class="info"><div class="top"><div class="l"><div class="nm">${c.name}${tag}</div><div class="un">${k === 0 ? '' : '解放：'}${un}</div></div>${need}</div>${bar}</div></div>`;
     }).reverse().join('');
     const nx = CLASSES[cls + 1], go = $('clsGo');
     if (!nx) { $('clsHint').textContent = '👑 殿堂入り！ 最高のクラスまで来たよ！'; go.disabled = true; }
