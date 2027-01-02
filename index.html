@@ -127,7 +127,7 @@
   #giftDlg p { margin:8px 0; font-size:15px; } #giftDlg .sub { font-size:13px; color:#6b6558; }
   #giftDlg button { font:inherit; font-weight:700; padding:10px 14px; border-radius:12px; border:2px solid var(--line); background:#fff; color:#2b2a26; }
   #giftDlg .tabs { display:flex; gap:8px; margin-bottom:8px; } #giftDlg .tabs button { flex:1; } #giftDlg .tabs .on { background:#3f7d58; color:#fff; border-color:#3f7d58; }
-  #giftDlg .amt { display:flex; align-items:center; justify-content:center; gap:14px; margin:10px 0; } #giftDlg .amt b { font-size:26px; min-width:120px; }
+  #giftDlg .amt { display:flex; align-items:center; justify-content:center; gap:4px; margin:10px 0; } #giftDlg .amt b { font-size:22px; min-width:84px; white-space:nowrap; } #giftDlg .amt button { padding:10px 5px; font-size:14px; white-space:nowrap; } #giftDlg .amt button:disabled { opacity:.4; }
   #giftDlg select, #giftDlg input { font:inherit; font-size:17px; padding:9px; border-radius:10px; border:2px solid var(--line); max-width:100%; }
   #giftDlg input { width:100%; box-sizing:border-box; text-align:center; letter-spacing:2px; margin:6px 0; }
   #giftDlg .main { display:block; width:100%; margin:12px 0 6px; padding:14px; font-size:18px; color:#fff; background:#e0527c; border:none; }
@@ -309,7 +309,7 @@
     <div class="tabs"><button id="gTabSend" class="on">あげる</button><button id="gTabGet">もらう</button></div>
     <div id="gSend">
       <p>友だちや家族に、メダルをあげよう。</p>
-      <div class="amt"><button id="gMinus">−10</button><b><span id="gAmt">10</span> 枚</b><button id="gPlus">＋10</button></div>
+      <div class="amt"><button id="gMinus100">−100</button><button id="gMinus">−10</button><b><span id="gAmt">10</span> 枚</b><button id="gPlus">＋10</button><button id="gPlus100">＋100</button></div>
       <p class="sub" id="gLimit"></p>
       <label>ひとこと <select id="gMsg"></select></label>
       <button class="main" id="gMake">プレゼントコードを作る</button>
@@ -1318,7 +1318,7 @@
   const gLink = () => location.href.split('#')[0] + '#gift=' + gLast;
   function gRender() {
     const mx = gMax(); gAmt = Math.max(10, Math.min(gAmt, mx));
-    $('gAmt').textContent = mx >= 10 ? gAmt : 0; $('gMake').disabled = mx < 10; $('gMinus').disabled = gAmt <= 10; $('gPlus').disabled = gAmt >= mx;
+    $('gAmt').textContent = mx >= 10 ? gAmt : 0; $('gMake').disabled = mx < 10; $('gMinus').disabled = $('gMinus100').disabled = gAmt <= 10; $('gPlus').disabled = $('gPlus100').disabled = gAmt >= mx;
     $('gLimit').textContent = mx >= 10 ? `いまのメダル ${medals}枚（あげられるのは ${mx}枚まで。10枚は手元にのこるよ）` : `メダルが20枚以上あるときに、あげられるよ（いま ${medals}枚）`;
   }
   function gTab(send) { $('gSend').style.display = send ? '' : 'none'; $('gGet').style.display = send ? 'none' : ''; $('gTabSend').classList.toggle('on', send); $('gTabGet').classList.toggle('on', !send); }
@@ -1328,6 +1328,7 @@
   $('gClose').onclick = () => $('giftDlg').classList.remove('on');
   $('gTabSend').onclick = () => gTab(true); $('gTabGet').onclick = () => gTab(false);
   $('gMinus').onclick = () => { gAmt -= 10; gRender(); }; $('gPlus').onclick = () => { gAmt += 10; gRender(); };
+  $('gMinus100').onclick = () => { gAmt -= 100; gRender(); }; $('gPlus100').onclick = () => { gAmt += 100; gRender(); };   // 100まい たんい（はみでたら 10〜じょうげんに おさめる）
   $('gMake').onclick = () => {
     if (gMax() < 10 || gAmt > gMax()) return;
     const mi = +$('gMsg').value, amt = gAmt; gLast = gMakeCode(amt, mi);
