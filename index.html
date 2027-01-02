@@ -426,10 +426,17 @@
   const DISTS = [1000, 1600, 2100], LAP_M = 1200; // コース 1しゅう＝1200m
   // vol = あれぐあい（おおきいほど にんきどおり、ちいさいほど あれる）
   const WEATHERS = [
-    { key:'sun',   label:'晴れ',   icon:'☀️', chance:0.45, vol:1.35, tip:'晴れは人気の馬が勝ちやすい。' },
-    { key:'cloud', label:'くもり', icon:'☁️', chance:0.25, vol:0.90, tip:'くもりは少し高い倍率が出やすい。' },
-    { key:'rain',  label:'雨',   icon:'🌧️', chance:0.22, vol:0.50, tip:'雨は荒れやすい！ 人気のない馬にもチャンス。' },
-    { key:'snow',  label:'雪',   icon:'❄️', chance:0.08, vol:0.25, tip:'雪は何が起こるかわからない！' },
+    // vol＝あれぐあい（ちいさいほど あれる）、pay＝はいとうの おまけ、wind＝きゃくしつの ゆうり・ふり
+    { key:'sun',     label:'晴れ',   icon:'☀️', chance:0.34, vol:1.35, tip:'晴れは人気の馬が勝ちやすい。' },
+    { key:'cloud',   label:'くもり', icon:'☁️', chance:0.18, vol:0.90, tip:'くもりは少し高い倍率が出やすい。' },
+    { key:'rain',    label:'雨',     icon:'🌧️', chance:0.16, vol:0.50, tip:'雨は荒れやすい！ 人気のない馬にもチャンス。' },
+    { key:'snow',    label:'雪',     icon:'❄️', chance:0.06, vol:0.25, tip:'雪は何が起こるかわからない！' },
+    { key:'wind',    label:'強風',   icon:'🌬️', chance:0.06, vol:0.90, wind:true, tip:'強風の日は「差し」「追い込み」が有利！ 前を走る馬は向かい風で苦しい。' },
+    { key:'fog',     label:'霧',     icon:'🌫️', chance:0.05, vol:0.70, tip:'霧の日は少し荒れやすい。' },
+    { key:'thunder', label:'雷雨',   icon:'⚡',  chance:0.04, vol:0.38, tip:'雷雨は大荒れ！ 人気のない馬にも大チャンス。' },
+    { key:'sunset',  label:'夕焼け', icon:'🌇', chance:0.04, vol:1.35, tip:'夕焼けの日は人気の馬が勝ちやすい。' },
+    { key:'rainbow', label:'虹',     icon:'🌈', chance:0.04, vol:1.35, pay:1.1, tip:'ラッキー！ 虹の日は配当が1.1倍！ 人気の馬が勝ちやすい。' },
+    { key:'moon',    label:'月夜',   icon:'🌙', chance:0.03, vol:0.90, tip:'月夜は少し高い倍率が出やすい。' },
   ];
   // クラス：メダルを ためて しょうかくチャレンジに かつと 1つ あがり、ぶたいが ふえる（さがる ことは ない）
   const CLASSES = [
@@ -483,7 +490,7 @@
   // ---- やりこみ：れんしょう・コースレコード・よそうランク・ミッション ----
   let streak = {}, records = {}, xp = 0, missions = [], lastBet = null, bond = {}, seen = {}, noLimit = false, cls = 0, challengeNext = false;
   const hearts = [];   // なでた ときに うかぶ ハート
-  const ROUGH = ['rain', 'snow', 'meteor', 'bubble', 'sweets', 'blizzard', 'ember', 'leaves', 'sand', 'petals'];
+  const ROUGH = ['thunder', 'rain', 'snow', 'meteor', 'bubble', 'sweets', 'blizzard', 'ember', 'leaves', 'sand', 'petals'];
   const MISSIONS = [
     { id: 'tan',   text: '単勝を当てる',            reward: 10, test: c => single[c.a] > 0 },
     { id: 'fuku',  text: '複勝を当てる',            reward: 5,  test: c => placeB[c.a] > 0 || placeB[c.b] > 0 },
@@ -554,12 +561,17 @@
     let fw = null, fs = null, ft = null;
     try { fw = sessionStorage.getItem('w'); fs = sessionStorage.getItem('s'); ft = sessionStorage.getItem('t'); } catch (e) {}
     let weather = WEATHERS.find(x => x.key === fw) || WEATHERS[wk];
+    const WX = k => WEATHERS.find(x => x.key === k);
     const surface = fs === 'turf' || fs === 'dirt' ? fs : rand() < 0.35 ? 'dirt' : 'turf';
     // でる ぶたいは、いまの クラスまでに かいほう した もの だけ。チャレンジは つぎの クラスの ぶたいで はしる
     const open = CLASSES.slice(0, cls + 1).flatMap(c => c.themes), pool = THEMES.filter(x => open.includes(x.key));
     let tr = rand() * pool.reduce((q, x) => q + x.chance, 0), tk = 0; while (tk < pool.length - 1 && (tr -= pool[tk].chance) > 0) tk++;
     const nxt = CLASSES[cls + 1], chalTheme = chal && nxt ? THEMES.find(x => x.key === (nxt.themes[0] || 'space')) : null;
     const theme = THEMES.find(x => x.key === ft) || chalTheme || pool[tk];   // ためし用：sessionStorage の t（turf / space / sea / candy / ice / lava / dino / desert / sakura / city）
+    // あたらしい てんきは、あわない ぶたいでは いままでの てんきに おきかえる
+    if (['space', 'sea', 'candy'].includes(theme.key)) weather = WX({ rainbow: 'sun', sunset: 'sun', fog: 'cloud', moon: 'cloud', wind: 'cloud', thunder: 'rain' }[weather.key] || weather.key);
+    else if (theme.key === 'city') weather = WX({ sunset: 'sun', moon: 'cloud' }[weather.key] || weather.key);
+    else if (theme.key !== 'turf' && weather.key === 'thunder') weather = WX('rain');   // らいうは けいばじょうと よるの まち だけ（ほかは その ぶたいの あめに）
     // うちゅうでは あめの かわりに りゅうせいぐん（あれやすさは あめと おなじ）
     if (theme.key === 'space' && weather.key === 'rain') weather = { ...weather, key: 'meteor', label: '流星群', icon: '☄️', tip: '流星群の日は荒れやすい！ 人気のない馬にもチャンス。' };
     // うみの そこでは あわ、おかしの くにでは おかしの あめ
@@ -580,6 +592,7 @@
       if (dist === 1000) x *= style[i].short;
       if (dist === 2100) x *= style[i].long;
       if (surface === 'dirt') x *= style[i].dirt;
+      if (weather.wind) x *= [0.8, 0.9, 1.12, 1.22][STYLES.indexOf(style[i])] || 1;   // きょうふう：まえの うまは むかいかぜ
       return Math.pow(x, weather.vol);                             // てんきで あれぐあいが かわる
     });
     const sum = w.reduce((a, b) => a + b, 0);
@@ -588,7 +601,7 @@
     const mark = Array(N).fill(''), pop = Array(N);
     mark[rank[0]] = '◎'; mark[rank[1]] = '○'; mark[rank[2]] = '▲';
     rank.forEach((h, k) => { pop[h] = k + 1; });
-    const rr = RETURN_RATE * (gp ? 1.2 : 1);
+    const rr = RETURN_RATE * (gp ? 1.2 : 1) * (weather.pay || 1);   // にじの ひは はいとう 1.1ばい
     const oddsS = p.map(x => clampOdds(rr / x));
     const oddsE = p.map((pi, i) => p.map((pj, j) => i === j ? 0 : clampOdds(rr / (pi * pj / (1 - pi)))));
     const oddsP = p.map((pi, i) => clampOdds(rr / (pi + p.reduce((a, pj, j) => j === i ? a : a + pj * pi / (1 - pj), 0))));   // 2着までに はいる
@@ -1031,6 +1044,7 @@
       cheerOff() { crowd(0, 3); },                                  // 2ちゃくが ゴールしたら ゆっくり きえる
       bet(n) { seq(n === 10 ? [84, 91] : n === 0 ? [72, 67] : [84], 0.05, 'square', 0.14, 0.08); },
       don() { seq([43, 36], 0.03, 'triangle', 0.3, 0.24); },
+      rumble() { if (!ac) return; const t = ac.currentTime + 0.02; for (let q = 0; q < 6; q++) tone(29 + (q * 5) % 7, t + q * 0.16, 0.9, 'sawtooth', 0.1 - q * 0.012, sfx); noise(t, 1.4, 180, 0.16, sfx); },   // かみなりの ゴロゴロ
       roll() { seq(Array.from({ length: 15 }, (_, q) => 50 + (q % 2)), 0.062, 'triangle', 0.13, 0.055); },   // 1ちゃくの まえの ドラムロール                       // なまえが 「ドン」と でる
       fan() { seq([72, 76, 79, 84], 0.09, 'square', 0.12, 0.18); },                // ぜんいん しゅうごう
       gate() {   // ゲートが ひらく「ガチャッ」：かなものの かるい おと（ガ）→ つよく はねる おと（チャッ）
@@ -1616,6 +1630,62 @@
       }
       return;
     }
+    if (k === 'rainbow') {   // にじ：そらに 大きな アーチ
+      const RB = ['255,80,80', '255,160,60', '255,225,80', '110,210,110', '90,170,255', '110,110,230', '180,110,220'];
+      ctx.lineWidth = 9;
+      RB.forEach((c, q) => { ctx.strokeStyle = `rgba(${c},.45)`; ctx.beginPath(); ctx.arc(W / 2, H * 0.98, 420 - q * 9, Math.PI * 1.06, Math.PI * 1.94); ctx.stroke(); });
+      for (let i = 0; i < 14; i++) { const u = (clock * 0.12 + i * 0.37) % 1, x = (i * 173) % W, y = 40 + (i * 97) % 300; ctx.fillStyle = `rgba(255,255,255,${(0.5 * Math.sin(u * Math.PI)).toFixed(3)})`; ctx.beginPath(); ctx.arc(x, y, 2.2, 0, 7); ctx.fill(); }   // きらきら（ゆっくり）
+      return;
+    }
+    if (k === 'fog') {   // きり：しろい もやが ゆっくり ながれる
+      ctx.fillStyle = 'rgba(232,238,244,.34)'; ctx.fillRect(0, 0, W, H);
+      for (let i = 0; i < 9; i++) {
+        const x = ((clock * (9 + i % 4 * 4) + i * 210) % (W + 500)) - 250, y = 60 + (i * 131) % (H - 100), rx = 190 + (i % 3) * 60, gr = ctx.createRadialGradient(x, y, 0, x, y, rx);
+        gr.addColorStop(0, 'rgba(248,250,253,.62)'); gr.addColorStop(1, 'rgba(245,248,252,0)');
+        ctx.fillStyle = gr; ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.38); ctx.translate(-x, -y); ctx.beginPath(); ctx.arc(x, y, rx, 0, 7); ctx.fill(); ctx.restore();
+      }
+      return;
+    }
+    if (k === 'wind') {   // きょうふう：よこに ながれる かぜの すじ と はっぱ
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 34; i++) {
+        const u = (clock * (0.55 + (i % 5) * 0.12) + i * 0.19) % 1, x = -160 + u * (W + 320), y = 24 + (i * 89) % (H - 40), len = 70 + (i % 4) * 34;
+        ctx.strokeStyle = `rgba(255,255,255,${(0.62 * Math.sin(u * Math.PI)).toFixed(3)})`; ctx.lineWidth = 3 + (i % 3) * 1.5;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + len * 0.5, y - 7 + Math.sin(clock * 2 + i) * 5, x + len, y + Math.sin(clock * 3 + i) * 3); ctx.stroke();
+      }
+      for (let i = 0; i < 10; i++) {
+        const u = (clock * (0.4 + (i % 3) * 0.1) + i * 0.31) % 1, x = -30 + u * (W + 60), y = 40 + (i * 157) % (H - 80) + Math.sin(clock * 4 + i) * 14;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(clock * 5 + i); ctx.fillStyle = i % 2 ? 'rgba(120,180,90,.8)' : 'rgba(210,170,80,.8)'; ctx.beginPath(); ctx.ellipse(0, 0, 6, 2.6, 0, 0, 7); ctx.fill(); ctx.restore();
+      }
+      return;
+    }
+    if (k === 'sunset') {   // ゆうやけ：ぜんたいが オレンジに そまる
+      const gr = ctx.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(255,120,50,.34)'); gr.addColorStop(0.55, 'rgba(255,150,80,.2)'); gr.addColorStop(1, 'rgba(150,70,120,.22)');
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+      const sg = ctx.createRadialGradient(W / 2 - 140, 70, 0, W / 2 - 140, 70, 260); sg.addColorStop(0, 'rgba(255,235,170,.55)'); sg.addColorStop(0.18, 'rgba(255,200,110,.3)'); sg.addColorStop(1, 'rgba(255,180,90,0)');
+      ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H);
+      return;
+    }
+    if (k === 'moon') {   // つきよ：あおく くらい そらに つきと ほし
+      const MX = W / 2 - 120, MY = 118;   // たてがめんでも みえる ように まんなか よりに
+      ctx.fillStyle = 'rgba(14,24,72,.42)'; ctx.fillRect(0, 0, W, H);
+      for (let i = 0; i < 22; i++) { const x = (i * 211) % W, y = 14 + (i * 67) % 200; ctx.fillStyle = `rgba(255,255,230,${(0.45 + 0.25 * Math.sin(clock * 0.8 + i)).toFixed(3)})`; ctx.beginPath(); ctx.arc(x, y, 1.2 + (i % 3) * 0.5, 0, 7); ctx.fill(); }
+      const mg = ctx.createRadialGradient(MX, MY, 0, MX, MY, 150); mg.addColorStop(0, 'rgba(255,250,210,.4)'); mg.addColorStop(1, 'rgba(255,250,210,0)');
+      ctx.fillStyle = mg; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(255,248,205,.95)'; ctx.beginPath(); ctx.arc(MX, MY, 24, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(225,215,170,.6)'; for (const [dx, dy, r] of [[-8, -6, 5], [7, 4, 6], [-3, 10, 3.5]]) { ctx.beginPath(); ctx.arc(MX + dx, MY + dy, r, 0, 7); ctx.fill(); }
+      return;
+    }
+    if (k === 'thunder') {   // らいう：つよい あめ。そらが じわっと あかるく なって もどる（てんめつは させない）
+      ctx.fillStyle = 'rgba(28,36,66,.42)'; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = 'rgba(215,230,255,.6)'; ctx.lineWidth = 1.8; ctx.beginPath();
+      for (let i = 0; i < 150; i++) { const x = ((i * 97 + clock * 520) % (W + 120)) - 60, y = (i * 53 + clock * 1050) % H; ctx.moveTo(x, y); ctx.lineTo(x - 9, y + 24); }
+      ctx.stroke();
+      const cyc = Math.floor(clock / 8), u = (clock % 8) / 1.6;   // 8びょうに 1かい、1.6びょう かけて ゆっくり
+      if (u < 1) { ctx.fillStyle = `rgba(235,240,255,${(0.2 * Math.sin(u * Math.PI)).toFixed(3)})`; ctx.fillRect(0, 0, W, H); }
+      if (race.thN !== cyc) { if (race.thN !== undefined && phase !== 'result') Snd.rumble(); race.thN = cyc; }
+      return;
+    }
     ctx.fillStyle = k === 'cloud' ? 'rgba(70,80,100,.2)' : k === 'rain' ? 'rgba(40,55,85,.32)' : 'rgba(200,215,235,.24)';
     ctx.fillRect(0, 0, W, H);
     if (k === 'rain') {
@@ -1917,6 +1987,12 @@
         else if (race.weather.key === 'blizzard') say(`吹雪の中 ${race.dist}m、スタート！`, `吹雪の中、${race.dist}メートル、スタートしました！`);
         else if (race.weather.key === 'ember') say(`火の粉がまう中 ${race.dist}m、スタート！`, `火の粉がまう中、${race.dist}メートル、スタートしました！`);
         else if (race.weather.key === 'leaves') say(`葉っぱがまう中 ${race.dist}m、スタート！`, `葉っぱがまう中、${race.dist}メートル、スタートしました！`);
+        else if (race.weather.key === 'thunder') say(`雷雨の中 ${race.dist}m、スタート！`, `雷雨の中、${race.dist}メートル、スタートしました！`);
+        else if (race.weather.key === 'wind') say(`強い風の中 ${race.dist}m、スタート！`, `強い風の中、${race.dist}メートル、スタートしました！`);
+        else if (race.weather.key === 'fog') say(`霧の中 ${race.dist}m、スタート！`, `霧の中、${race.dist}メートル、スタートしました！`);
+        else if (race.weather.key === 'rainbow') say(`虹の下 ${race.dist}m、スタート！`, `虹の下、${race.dist}メートル、スタートしました！`);
+        else if (race.weather.key === 'sunset') say(`夕焼けの中 ${race.dist}m、スタート！`, `夕焼けの中、${race.dist}メートル、スタートしました！`);
+        else if (race.weather.key === 'moon') say(`月明かりの下 ${race.dist}m、スタート！`, `月明かりの下、${race.dist}メートル、スタートしました！`);
         else if (race.weather.key === 'rain') say(`雨の中 ${race.dist}m、スタート！`, `雨の中、${race.dist}メートル、スタートしました！`);
         else if (race.weather.key === 'snow') say(`雪の中 ${race.dist}m、スタート！`, `雪の中、${race.dist}メートル、スタートしました！`);
         else if (Math.random() < 0.66) sayP([`さあ ${race.dist}m、ゲートが開いた！`, `さあ、${race.dist}メートル、ゲートが開いた！`], ['いっせいに飛び出した！ 熱い戦いの始まりだ！', 'いっせいに飛び出した！熱い戦いの、始まりだ！']);
