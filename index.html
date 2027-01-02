@@ -211,8 +211,6 @@
   .cstep .prog { font-size:14px; margin-top:4px; font-weight:700; color:#33415c; } .cstep .prog b { font-size:17px; } .cstep .prog .left { font-size:21px; color:#c2410c; }
   #clsHint { margin:10px 0 8px; font-size:14px; font-weight:700; }
   #clsDlg button, #promo button { font:inherit; font-weight:700; padding:11px 16px; border-radius:12px; border:2px solid var(--line); background:#fff; color:#2b2a26; margin:3px; }
-  #clsGo { background:linear-gradient(#ffa63d,#f0701a) !important; color:#fff !important; border-color:#fff !important; box-shadow:0 4px 0 #b34a08; font-size:17px !important; }
-  #clsGo:disabled { display:none; }
   /* しょうかくチャンスの おしらせ（ひかりは ゆっくり まわす。てんめつは させない） */
   #offer { display:none; position:fixed; inset:0; z-index:72; background:rgba(16,20,48,.8); align-items:center; justify-content:center; padding:10px; overflow:hidden; }
   #offer.on { display:flex; }
@@ -334,7 +332,6 @@
   <p class="sub">メダルを貯めて昇格チャレンジに勝つと、新しい舞台が増えるよ</p>
   <div id="clsMap"></div>
   <p id="clsHint"></p>
-  <button id="clsGo">⚔️ 挑戦する</button>
   <button id="clsClose">とじる</button>
 </div></div>
 <div id="offer"><div class="rays"></div><div class="box">
@@ -3032,21 +3029,14 @@
       const bar = st === 'next' ? `<div class="bar"><i style="width:${Math.min(100, Math.round(100 * have / c.need))}%"></i></div><div class="prog">いま <b>${have.toLocaleString()}</b>枚${have < c.need ? `　→　あと <b class="left">${(c.need - have).toLocaleString()}</b>枚！` : '　基準クリア！'}</div>` : '';
       return `<div class="cstep ${st}" style="--c:${c.col}"><div class="rail"><div class="node">${st === 'lock' ? '🔒' : c.icon}</div></div><div class="info"><div class="top"><div class="l"><div class="nm">${c.name}${tag}</div><div class="un">${k === 0 ? '' : '解放：'}${un}</div></div>${need}</div>${bar}</div></div>`;
     }).reverse().join('');
-    const nx = CLASSES[cls + 1], go = $('clsGo');
-    if (!nx) { $('clsHint').textContent = '👑 殿堂入り！ 最高のクラスまで来たよ！'; go.disabled = true; }
-    else if (race && race.challenge) { $('clsHint').textContent = '⚔️ いま昇格チャレンジ中！ 賭けた枚数より多くもどれば合格！'; go.disabled = true; }
-    else if (have < nx.need) { $('clsHint').textContent = `${nx.icon} ${nx.name}への挑戦まで あと ${nx.need - have}枚！`; go.disabled = true; }
-    else if (phase !== 'bet') { $('clsHint').textContent = 'レースが終わったら挑戦できるよ'; go.disabled = true; }
-    else { $('clsHint').textContent = 'ルール：昇格レースで、賭けた枚数より多くもどれば合格！'; go.disabled = false; go.textContent = `⚔️ ${nx.name}に挑戦する（参加料 ${nx.fee}枚）`; }
+    const nx = CLASSES[cls + 1], hint = $('clsHint');
+    if (!nx) hint.textContent = '👑 殿堂入り！ 最高のクラスまで来たよ！';
+    else if (race && race.challenge) hint.textContent = '⚔️ いま昇格チャレンジ中！ 賭けた枚数より多くもどれば合格！';
+    else if (have < nx.need) hint.textContent = `${nx.icon} ${nx.name}への挑戦まで あと ${nx.need - have}枚！`;
+    else hint.textContent = `${nx.icon} 基準クリア！ 次のレース結果のあとに昇格チャレンジが始まるよ！`;
   }
   $('clsBtn').onclick = () => { $('clsDlg').classList.add('on'); renderClsMap(); const n = $('clsMap').querySelector('.now'); if (n) n.scrollIntoView({ block: 'center' }); };
   $('clsClose').onclick = () => $('clsDlg').classList.remove('on');
-  $('clsGo').onclick = () => {
-    const nx = CLASSES[cls + 1]; if (!nx || phase !== 'bet' || !canChallenge() || (race && race.challenge)) return;
-    medals += totalBet();            // いま かけている ぶんは もどす（レースを つくりなおす ため）
-    medals -= nx.fee; challengeNext = true; save();
-    $('clsDlg').classList.remove('on'); Snd.fan(); newRace();
-  };
   // けっかの がめんで だす 「しょうかくチャンス」。きじゅんに とどいたら かならず さんか（さんかりょうは はらう）
   let offerDone = null;
   function showOffer(done) {
