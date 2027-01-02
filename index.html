@@ -1795,7 +1795,8 @@
           for (let q = 0; q < n; q++) { const side = q % 3; coins.push({ x: side === 0 ? W / 2 + (rand() - 0.5) * 160 : side === 1 ? 40 : W - 40, y: H + 24, vx: side === 0 ? (rand() - 0.5) * 520 : (side === 1 ? 1 : -1) * (120 + rand() * 380), vy: -(520 + rand() * 380), a: rand() * 6, va: 6 + rand() * 8, r: 11 + rand() * 7, d: rand() * (1.2 + winTier * 0.5) }); }
         }
       }
-      if (phase === 'result') confetti = Array.from({ length: 70 }, () => ({ x: rand() * W, y: -rand() * H, a: rand() * 6, va: (rand() - 0.5) * 3, vy: 60 + rand() * 70, vx: (rand() - 0.5) * 30, c: CROWD_COLORS[Math.floor(rand() * CROWD_COLORS.length)] }));
+      if (phase === 'result' && !(race.bet > 0 && !(race.win > 0))) confetti = Array.from({ length: 70 },   // はずれた ときは かみふぶきを ださない
+  () => ({ x: rand() * W, y: -rand() * H, a: rand() * 6, va: (rand() - 0.5) * 3, vy: 60 + rand() * 70, vx: (rand() - 0.5) * 30, c: CROWD_COLORS[Math.floor(rand() * CROWD_COLORS.length)] }));
       if (phase === 'bet') {
         confetti = []; coins = []; dust.length = 0; Snd.setMode('bet');
         for (let i = 0; i < N; i++) { lat[i] = gateLat(i); latV[i] = 0; }
